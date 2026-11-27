@@ -1,0 +1,11 @@
+{
+  "name": "test-video-9x16",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.9.103 preview",
+    "check": "npx --yes hyperframes@0.9.103 check",
+    "render": "npx --yes hyperframes@0.9.103 render",
+    "publish": "npx --yes hyperframes@0.9.103 publish"
+  }
+}

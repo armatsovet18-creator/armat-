@@ -1,0 +1,30 @@
+# armat-
+
+Рабочее пространство для создания AI-видео (TikTok, 9:16) с помощью [HyperFrames](https://github.com/heygen-com/hyperframes).
+
+## Что настроено
+
+- **HyperFrames CLI** `0.9.103` (через `npx`, без глобальной установки). Требуется Node.js 22+ и FFmpeg.
+- **9 официальных навыков** из `heygen-com/hyperframes` в `.agents/skills/` (для Claude Code подключены через симлинки в `.claude/skills/`):
+  `hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, `reverse-any-video`,
+  `slideshow`, `style-sampling`, `remotion-to-hyperframes`, `figma`. Версии зафиксированы в `skills-lock.json`.
+- **`test-video-9x16/`** — тестовая композиция 1080×1920, 5 секунд.
+
+## Как пользоваться
+
+```bash
+cd test-video-9x16
+npm run check     # проверить композицию
+npm run dev       # превью в браузере
+npm run render    # рендер в MP4 (папка renders/)
+```
+
+Новый проект в вертикальном формате:
+
+```bash
+npx hyperframes@0.9.103 init my-video --resolution portrait
+```
+
+Обновить навыки: `npx skills add heygen-com/hyperframes --all -a claude-code -y`.
+
+Готовые видео (`renders/`, `*.mp4`) не коммитятся.
