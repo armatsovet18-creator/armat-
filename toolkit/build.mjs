@@ -93,7 +93,7 @@ const LIB = sfxLibrary();
 const allSfx = [...new Set(Object.values(LIB).flat())];
 const PEAKS = allSfx.length ? JSON.parse(execFileSync("python3", [PY, "peaks", ...allSfx.map((f) => path.join(DIR, f))]).toString()) : {};
 const peakOf = (f) => PEAKS[path.join(DIR, f)] || { peak: 0, duration: 0.5 };
-const SFXVOL = { whoosh: 0.32, swish: 0.22, pop: 0.38, click: 0.25, impact: 0.5, type: 0.12, ding: 0.3, riser: 0.3, ...(edit.audio.sfxVolume || {}) };
+const SFXVOL = { whoosh: 0.32, swish: 0.22, pop: 0.38, click: 0.25, impact: 0.35, type: 0.12, ding: 0.3, riser: 0.3, ...(edit.audio.sfxVolume || {}) };
 const sfxCues = []; // {t, kind}
 const rot = {};
 function cue(kind, t, force = false) {
