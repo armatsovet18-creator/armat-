@@ -503,6 +503,8 @@ pagesIn.forEach((p, pi) => {
     }
     if (c.shot) shots.push({ t: T, shot: c.shot });
   };
+  // an annotation pinned to a clip (no explicit until) leaves with the clip
+  const clipOff = (id, T) => { const h = heroAt(T); if (h?.until) stageJS.push(`tl.set("#${id}",{opacity:0},${h.until});`); };
   if (p.clip) { clipAt(p.clip, r3(at(p.clip.at, t0))); prevHeroSrc = null; }
 
   // ---------- secondary logo above the hero (brand intro)
@@ -555,6 +557,7 @@ pagesIn.forEach((p, pi) => {
       inner.push(`<svg class="ov" id="${id}" style="left:${b.x}px;top:${b.y}px" width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}"><rect x="5" y="5" width="${b.w - 10}" height="${b.h - 10}" rx="10" fill="none" stroke="${C[b.color || "yellow"]}" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" id="${id}-r"/></svg>`);
       stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-r",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.35,ease:"power2.inOut"},${T});`);
       if (b.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(b.until))});`);
+      else if (b.img) clipOff(id, T);
       cue(it.sfx ?? "click", T);
     } else if (it.arrow) {
       // pointer line from (x1,y1) to (x2,y2) with head, optional label at the tail; to:[fx,fy] pins the head to the hero picture
@@ -565,6 +568,7 @@ pagesIn.forEach((p, pi) => {
       inner.push(`<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-p" d="M${a.x1} ${a.y1} L${a.x2} ${a.y2}" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-h" d="M${hx1} ${hy1} L${a.x2} ${a.y2} L${hx2} ${hy2}" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0"/></svg>`);
       stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-p",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.25,ease:"power2.out"},${T});tl.set("#${id}-h",{opacity:1},${r3(T + 0.22)});`);
       if (a.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(a.until))});`);
+      else if (a.to) clipOff(id, T);
       if (a.label) { const lid = nid(`${pid}-al`); inner.push(`<div class="lab" id="${lid}" style="left:${a.x1 - 200}px;top:${a.y1 - 70}px;width:400px">${textSpan(lid + "t", esc(a.label.toUpperCase()), col, 40)}</div>`); stageJS.push(`tl.fromTo("#${lid}",{opacity:0},{opacity:1,duration:0.12},${r3(T + 0.1)});`); }
       cue(it.sfx ?? "click", T);
     } else if (it.bar) {
@@ -598,6 +602,7 @@ pagesIn.forEach((p, pi) => {
       inner.push(`<div class="lab" id="${id}" style="left:${Math.round(x - 300)}px;top:${Math.round(y2 - fs * 0.6)}px;width:600px">${textSpan(id + "t", esc(g.text.toUpperCase()), col, fs)}</div>`);
       stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.3,rotation:${g.rot ?? 0}},{opacity:1,scale:1,rotation:${g.rot ?? 0},duration:0.22,ease:"back.out(2.4)"},${T});`);
       if (g.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(g.until))});`);
+      else if (g.img) clipOff(id, T);
       cue(it.sfx ?? "pop", T);
     } else if (it.strike) {
       // red hand-drawn strike-through over a headline line of this page (line index in order of creation)
@@ -619,6 +624,7 @@ pagesIn.forEach((p, pi) => {
       inner.push(`<div class="lens" id="${id}" style="left:${lx - r}px;top:${ly - r}px;width:${2 * r}px;height:${2 * r}px"><img src="${esc(src)}" alt="" style="width:${Math.round(zw)}px;height:${Math.round(zh)}px;left:${Math.round(r - l.fx * zw)}px;top:${Math.round(r - l.fy * zh)}px"/></div>`);
       stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.2},{opacity:1,scale:1,duration:0.3,ease:"back.out(1.8)"},${r3(T + 0.1)});`);
       if (l.until) stageJS.push(`tl.set(["#${id}","#${id}-pt"],{opacity:0},${r3(at(l.until))});`);
+      else { clipOff(id, T); clipOff(`${id}-pt`, T); }
       cue(it.sfx ?? "whoosh", T);
     } else if (it.shake) {
       const k = it.shake === true ? {} : it.shake;
