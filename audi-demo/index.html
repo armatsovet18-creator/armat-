@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --paper: #eceef1;
+        --grid: #d9dee4;
+        --ink: #141414;
+        --scan: #3cc8ff;
+        --yellow: #ffd21f;
+        --red: #e0262c;
+        --font-display: "Archivo Black", sans-serif;
+        --font-mono: "Space Mono", monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px; height: 1920px; overflow: hidden;
+        background: var(--paper);
+      }
+      #root {
+        position: relative; width: 100%; height: 100%;
+        background:
+          radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.55), rgba(0,0,0,0.10) 95%),
+          linear-gradient(var(--grid) 2px, transparent 2px) 0 0 / 54px 54px,
+          linear-gradient(90deg, var(--grid) 2px, transparent 2px) 0 0 / 54px 54px,
+          var(--paper);
+        font-family: var(--font-display);
+        overflow: hidden;
+      }
+      #header {
+        position: absolute; left: 150px; right: 150px; top: 300px;
+        display: flex; justify-content: space-between;
+        font-family: var(--font-mono); font-size: 30px; font-weight: 700;
+        color: #2a2a2a; letter-spacing: 0.04em;
+      }
+      /* Badges */
+      .badge {
+        position: absolute; top: 380px; left: 50%;
+        display: flex; gap: 8px; padding: 9px;
+        background: #1b1c1f; border-radius: 18px;
+        box-shadow: 0 6px 0 rgba(0,0,0,0.18), 0 0 0 4px #f6f6f6, 0 0 0 8px #1b1c1f;
+        transform: translateX(-50%);
+      }
+      .badge .in { display: flex; gap: 8px; transform-origin: 50% 50%; }
+      .tile {
+        min-width: 96px; height: 96px; padding: 0 20px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-size: 70px; line-height: 1;
+        color: #f2f2f2; background: #34363b;
+        -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
+        box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25);
+      }
+      .tile.y { background: var(--yellow); color: #fff; }
+      .tile.r { background: var(--red); color: #fff; }
+      /* Car */
+      #carWrap { position: absolute; left: 90px; top: 590px; width: 900px; height: 470px; }
+      #carMove { position: absolute; inset: 0; }
+      #carBob { position: absolute; inset: 0; transform-origin: 50% 85%; }
+      .carLayer { position: absolute; left: 0; top: 0; width: 900px; height: 450px; }
+      .carLayer svg { display: block; width: 900px; height: 450px; overflow: visible; }
+      #carB, #carC { clip-path: inset(0% 100% 0% 0%); }
+      #shadow {
+        position: absolute; left: 120px; top: 415px; width: 660px; height: 46px;
+        border-radius: 50%;
+        background: radial-gradient(ellipse at center, rgba(0,0,0,0.30), rgba(0,0,0,0) 70%);
+      }
+      #scan {
+        position: absolute; left: -10px; top: 60px; width: 10px; height: 420px;
+        background: var(--scan); border-radius: 6px; opacity: 0;
+        box-shadow: 0 0 18px 6px rgba(60,200,255,0.65), 0 0 50px 12px rgba(60,200,255,0.35);
+      }
+      .streak {
+        position: absolute; height: 6px; border-radius: 3px;
+        background: linear-gradient(90deg, rgba(40,40,40,0), rgba(40,40,40,0.55));
+        transform-origin: 100% 50%; opacity: 0;
+      }
+      /* Words */
+      .word {
+        position: absolute; left: 0; right: 0; top: 1090px; text-align: center;
+        font-family: var(--font-display); font-size: 132px; line-height: 1;
+        letter-spacing: 0.01em;
+        -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill;
+        text-shadow: 0 8px 0 rgba(0,0,0,0.20);
+      }
+      .word .in { display: inline-block; transform-origin: 50% 60%; }
+      .word.y { color: var(--yellow); }
+      .word.w { color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1080" data-height="1920">
+
+      <!-- Shared SVG defs: hand-drawn wobble on the car outlines -->
+      <svg width="0" height="0" style="position:absolute">
+        <defs>
+          <filter id="sketch" x="-5%" y="-10%" width="110%" height="120%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        </defs>
+      </svg>
+
+      <div id="header" class="clip" data-start="0" data-duration="7" data-track-index="0">
+        <span data-var-text="series">AUTO-CODES · #1</span><span>AUDI</span>
+      </div>
+
+      <!-- Badges -->
+      <div id="b1" class="badge clip" data-start="0" data-duration="2.7" data-track-index="1"><div class="in"><span class="tile y">A</span><span class="tile">3</span></div></div>
+      <div id="b2" class="badge clip" data-start="2.7" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">S</span><span class="tile">3</span></div></div>
+      <div id="b3" class="badge clip" data-start="4" data-duration="3" data-track-index="1"><div class="in"><span class="tile r">RS</span><span class="tile">3</span></div></div>
+
+      <!-- Car -->
+      <div id="carWrap" class="clip" data-start="0" data-duration="7" data-track-index="2" data-layout-allow-overflow>
+        <div id="carMove">
+          <div class="streak" id="s1" style="left:-420px; top:250px; width:380px"></div>
+          <div class="streak" id="s2" style="left:-300px; top:320px; width:260px"></div>
+          <div class="streak" id="s3" style="left:-480px; top:390px; width:430px"></div>
+          <div class="streak" id="s4" style="left:-260px; top:190px; width:200px"></div>
+          <div id="shadow"></div>
+          <div id="carBob">
+            <div class="carLayer" id="carA" data-body="#c9ced4" data-rim="#e3e6ea" data-gap="#2b2d31" data-caliper="#55585e"></div>
+            <div class="carLayer" id="carB" data-body="#e6c62a" data-rim="#3b3c40" data-gap="#151517" data-caliper="#55585e"></div>
+            <div class="carLayer" id="carC" data-body="#7ed23f" data-rim="#45464b" data-gap="#151517" data-caliper="#e0262c"></div>
+            <div id="scan"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Words -->
+      <div id="w1" class="word y clip" data-start="0.35" data-duration="2.3" data-track-index="3"><span class="in">A3</span></div>
+      <div id="w2" class="word y clip" data-start="2.7" data-duration="1.3" data-track-index="3"><span class="in">SPORT</span></div>
+      <div id="w3" style="font-size:112px" class="word y clip" data-start="4" data-duration="0.95" data-track-index="3"><span class="in">RENNSPORT</span></div>
+      <div id="w4" class="word w clip" data-start="4.95" data-duration="2.05" data-track-index="3"><span class="in">LOS!</span></div>
+    </div>
+
+    <script>
+      // ---- Car drawing (static geometry; colours come from each layer's data-*) ----
+      const INK = "#141414";
+      function wheel(cx, d) {
+        const spokes = [0, 72, 144, 216, 288].map(a =>
+          `<path transform="rotate(${a})" d="M -6 -9 L -11 -37 Q 0 -41 11 -37 L 6 -9 Z" fill="${d.rim}" stroke="${INK}" stroke-width="2"/>`
+        ).join("");
+        return `
+          <g transform="translate(${cx},232)">
+            <circle r="58" fill="#1d1d1f" stroke="${INK}" stroke-width="4"/>
+            <circle r="52" fill="none" stroke="#3a3a3d" stroke-width="3"/>
+            <circle r="41" fill="${d.gap}"/>
+            <path d="M 14 -30 A 33 33 0 0 1 30 -12 L 22 -8 A 24 24 0 0 0 10 -22 Z" fill="${d.caliper}" stroke="${INK}" stroke-width="2"/>
+            <g class="spin">
+              <circle r="41" fill="none" stroke="${d.rim}" stroke-width="5"/>
+              ${spokes}
+              <circle r="11" fill="${d.rim}" stroke="${INK}" stroke-width="2.5"/>
+              <circle r="4" fill="${INK}"/>
+            </g>
+            <circle r="43" fill="none" stroke="${INK}" stroke-width="3"/>
+          </g>`;
+      }
+      function carSVG(d) {
+        const body = "M 70 232 L 52 200 Q 46 170 60 150 L 92 110 Q 112 88 150 80 L 420 66 Q 455 66 480 85 L 565 132 Q 680 142 728 160 Q 752 170 752 195 L 748 228 L 680 232 A 70 70 0 0 0 540 232 L 255 232 A 70 70 0 0 0 115 232 Z";
+        return `
+        <svg viewBox="100 0 600 300">
+          <g filter="url(#sketch)">
+          <g transform="translate(400 0) scale(0.86 1) translate(-400 0)">
+            <path d="${body}" fill="${d.body}"/>
+            <path d="M 52 200 L 748 206 L 748 228 L 680 232 A 70 70 0 0 0 540 232 L 255 232 A 70 70 0 0 0 115 232 L 70 232 Z" fill="#000" opacity="0.16"/>
+            <path d="M 66 160 Q 400 148 738 170 L 736 178 Q 400 160 64 170 Z" fill="#fff" opacity="0.38"/>
+            <path d="M 96 104 Q 112 84 150 78 L 418 70 Q 452 70 476 88 L 500 102 Q 300 90 96 112 Z" fill="#fff" opacity="0.25"/>
+            <path d="${body}" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+            <!-- glasshouse -->
+            <path d="M 112 112 Q 126 92 156 86 L 414 79 Q 444 79 464 96 L 532 136 L 118 138 Z" fill="#26303a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M 200 86 L 250 84 L 200 136 L 160 137 Z" fill="#fff" opacity="0.16"/>
+            <path d="M 400 80 L 430 81 L 380 136 L 352 136 Z" fill="#fff" opacity="0.14"/>
+            <path d="M 150 86 L 178 85 L 168 138 L 136 138 Z" fill="${d.body}" stroke="${INK}" stroke-width="3"/>
+            <rect x="306" y="80" width="16" height="58" fill="#1b1f24" stroke="${INK}" stroke-width="2"/>
+            <!-- doors, handles, sill -->
+            <path d="M 322 138 L 326 222" stroke="${INK}" stroke-width="3" opacity="0.75"/>
+            <path d="M 532 138 Q 528 175 538 200" stroke="${INK}" stroke-width="3" opacity="0.75"/>
+            <path d="M 168 140 Q 230 160 250 215" stroke="${INK}" stroke-width="3" fill="none" opacity="0.6"/>
+            <rect x="262" y="152" width="34" height="8" rx="4" fill="#000" opacity="0.45"/>
+            <rect x="466" y="152" width="34" height="8" rx="4" fill="#000" opacity="0.45"/>
+            <path d="M 255 220 L 540 222" stroke="${INK}" stroke-width="3"/>
+            <path d="M 60 182 Q 400 176 748 190" stroke="${INK}" stroke-width="2" fill="none" opacity="0.45"/>
+            <!-- mirror, lights, grille -->
+            <path d="M 516 128 L 552 122 L 560 142 L 528 146 Z" fill="${d.body}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 688 155 L 742 167 L 737 179 L 698 173 Z" fill="#eaf4fa" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 700 166 L 736 173" stroke="#8fd8ff" stroke-width="3"/>
+            <path d="M 740 184 L 751 188 L 749 216 L 738 213 Z" fill="#1a1a1a" stroke="${INK}" stroke-width="2"/>
+            <path d="M 680 212 L 744 214 L 742 224 L 684 224 Z" fill="#222" opacity="0.8"/>
+            <path d="M 57 146 L 101 138 L 99 151 L 55 159 Z" fill="#c8202a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M 54 206 L 100 210" stroke="${INK}" stroke-width="3" opacity="0.6"/>
+          </g>
+            ${wheel(215, d)}
+            ${wheel(581, d)}
+          </g>
+        </svg>`;
+      }
+      document.querySelectorAll(".carLayer").forEach(el => { el.innerHTML = carSVG(el.dataset); });
+
+      // ---- Timeline ----
+      const tl = gsap.timeline({ paused: true });
+      const WHEEL_PX = 2 * Math.PI * 58 * 1.5; // on-screen circumference
+      const turns = px => (px / WHEEL_PX) * 360;
+      const spin = ".spin";
+      const streaks = ".streak";
+
+      // 1) Drive in from the left, wheels matched to distance
+      tl.fromTo("#carMove", { x: -1400 }, { x: 0, duration: 1.3, ease: "power2.out" }, 0);
+      tl.fromTo(spin, { rotation: 0, transformOrigin: "50% 50%" }, { rotation: turns(1400), duration: 1.3, ease: "power2.out" }, 0);
+      tl.fromTo(streaks, { opacity: 0, scaleX: 0.4 }, { opacity: 1, scaleX: 1, duration: 0.25, stagger: 0.04, ease: "power1.out" }, 0);
+      tl.to(streaks, { opacity: 0, scaleX: 0.2, duration: 0.5, ease: "power2.in" }, 0.75);
+      tl.fromTo("#carBob", { y: 0 }, { y: -4, duration: 0.09, yoyo: true, repeat: 9, ease: "sine.inOut" }, 0);
+      // braking: nose dips, settles
+      tl.to("#carBob", { rotation: 1.4, duration: 0.18, ease: "power2.out" }, 1.15);
+      tl.to("#carBob", { rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.45)" }, 1.33);
+
+      // badge + word pops
+      const pop = (sel, t) => tl.fromTo(sel + " .in", { scale: 0.55 }, { scale: 1, duration: 0.42, ease: "back.out(2.6)" }, t);
+      pop("#b1", 0.0); pop("#w1", 0.35); pop("#b2", 2.7); pop("#w2", 2.7); pop("#b3", 4.0); pop("#w3", 4.0); pop("#w4", 4.95);
+
+      // idle shiver
+      tl.fromTo("#carBob", { y: 0 }, { y: -2, duration: 0.07, yoyo: true, repeat: 15, ease: "sine.inOut" }, 1.8);
+
+      // 2) Scan wipe: A3 -> S3
+      const wipe = (layer, t) => {
+        tl.fromTo("#scan", { x: 0, opacity: 0 }, { opacity: 1, duration: 0.08 }, t);
+        tl.to("#scan", { x: 905, duration: 0.6, ease: "power1.inOut" }, t);
+        tl.fromTo(layer, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, ease: "power1.inOut" }, t);
+        tl.to("#scan", { opacity: 0, duration: 0.1 }, t + 0.58);
+        tl.fromTo("#carBob", { scale: 1 }, { scale: 1.03, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.out" }, t + 0.55);
+      };
+      wipe("#carB", 2.6);
+      // 3) S3 -> RS3
+      wipe("#carC", 3.9);
+
+      // 4) Launch: rear squat, spin up, drive off to the right
+      tl.to("#carBob", { rotation: -1.6, duration: 0.25, ease: "power2.out" }, 5.4);
+      tl.to(spin, { rotation: "+=" + 220, duration: 0.25, ease: "power1.in" }, 5.4);
+      tl.to("#carMove", { x: 1500, duration: 1.0, ease: "power3.in" }, 5.65);
+      tl.to(spin, { rotation: "+=" + turns(1500), duration: 1.0, ease: "power3.in" }, 5.65);
+      tl.to(streaks, { opacity: 1, scaleX: 1.4, duration: 0.3, stagger: 0.04, ease: "power1.out" }, 5.7);
+      tl.to("#carBob", { rotation: 0, duration: 0.5, ease: "power2.out" }, 5.9);
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
