@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -156,11 +157,141 @@ function textSpan(id, text, color, fs, cls = "") {
 }
 
 // ---------------------------------------------------------------- camera shake (seeded, decaying; ends exactly at rest)
-function shake(sel, T, dur = 0.24, amp = 16, rot = 1.2) {
+function shake(sel, T, dur = 0.24, amp = 16, rot = 1.2, out = stageJS) {
   const n = Math.max(3, Math.round(dur / 0.033)), kf = [];
   for (let k = 0; k < n; k++) { const d = 1 - k / n; kf.push({ x: r3((rnd() * 2 - 1) * amp * d), y: r3((rnd() * 2 - 1) * amp * 0.7 * d), rotation: r3((rnd() * 2 - 1) * rot * d), duration: 0.033, ease: "none" }); }
   kf.push({ x: 0, y: 0, rotation: 0, duration: 0.05, ease: "power1.out" });
-  stageJS.push(`tl.to("${sel}",{keyframes:${JSON.stringify(kf)}},${r3(T)});`);
+  out.push(`tl.to("${sel}",{keyframes:${JSON.stringify(kf)}},${r3(T)});`);
+}
+
+// ---------------------------------------------------------------- film clips (Bible §7, «Клипы из фильмов»)
+// A clip is cut from the source film with ffmpeg at build time: trimmed, sped up/slowed down, cropped to its
+// exact box (card / full / blur), re-encoded to H.264 30 fps with dense keyframes (Chromium seeks it frame-exactly,
+// any source codec/container works), muted. Its own sound, if wanted, is a separate normalised WAV.
+// Results are cached in assets/clips/ by a hash of the source and the parameters.
+const clipHTML = [], clipJS = [], clipAudio = [], clipSpans = [];
+const tc = (v) => {
+  if (typeof v === "number") return v;
+  const parts = String(v).trim().replace(",", ".").split(":").map(Number);
+  if (!parts.length || parts.some(Number.isNaN)) throw new Error(`clip: bad timecode "${v}" (use 01:12:30.5, 12:30 or seconds)`);
+  return parts.reduce((a, x) => a * 60 + x, 0);
+};
+const probeCache = {};
+function probe(rel) {
+  if (!probeCache[rel]) {
+    const j = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height:stream_side_data=rotation:format=duration", "-of", "json", path.join(DIR, rel)]).toString());
+    const v = j.streams.find((s) => s.codec_type === "video");
+    if (!v) throw new Error(`clip: no video stream in ${rel}`);
+    const rot = Math.abs(v.side_data_list?.find((d) => d.rotation !== undefined)?.rotation ?? 0) % 180 === 90;
+    probeCache[rel] = { w: rot ? v.height : v.width, h: rot ? v.width : v.height, dur: parseFloat(j.format.duration), audio: j.streams.some((s) => s.codec_type === "audio") };
+  }
+  return probeCache[rel];
+}
+const atempo = (k) => { const f = []; let x = k; while (x > 2) { f.push("atempo=2"); x /= 2; } while (x < 0.5) { f.push("atempo=0.5"); x /= 0.5; } f.push(`atempo=${r3(x)}`); return f.join(","); };
+const even = (x) => Math.max(2, Math.round(x / 2) * 2);
+function ff(args) { execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: ["ignore", "ignore", "pipe"] }); }
+// c: the clip spec, T: start on the voice timeline, playDur: seconds of moving picture, returns geometry + files
+function prepClip(c, playDur) {
+  const src = c.src; if (!src || !fs.existsSync(path.join(DIR, src))) throw new Error(`clip: file not found: ${src}`);
+  const info = probe(src), speed = c.speed ?? 1, from = tc(c.from ?? 0);
+  let srcLen = playDur * speed;
+  if (from >= info.dur) throw new Error(`clip: from=${c.from} is past the end of ${src} (${info.dur.toFixed(1)}s)`);
+  if (from + srcLen > info.dur) { console.warn(`clip ${src}: only ${(info.dur - from).toFixed(2)}s left after ${c.from}; shortened`); srcLen = info.dur - from; playDur = srcLen / speed; }
+  const fit = c.fit || "card", [fx, fy] = c.focus || [0.5, 0.5], z = Math.max(1, c.zoom ?? 1), hold = c.hold ?? 0;
+  const cy = c.cy ?? (fit === "blur" ? 760 : (HERO.top + HERO.bottom) / 2);
+  let w, h, rect, vf;
+  const pre = [`setpts=(PTS-STARTPTS)/${speed}`, "fps=30"];
+  if (z > 1) pre.push(`crop=iw/${z}:ih/${z}:(iw-iw/${z})*${fx}:(ih-ih/${z})*${fy}`);
+  const grade = c.grade === "punch" ? ",eq=contrast=1.08:saturation=1.15:brightness=0.02" : c.grade === "bw" ? ",hue=s=0,eq=contrast=1.15" : "";
+  const cover = (W2, H2) => `scale=${W2}:${H2}:force_original_aspect_ratio=increase,crop=${W2}:${H2}:(iw-${W2})*${fx}:(ih-${H2})*${fy},setsar=1`;
+  if (fit === "blur") {
+    // the whole film frame, sharp, over a blurred and darkened copy of itself filling 9:16
+    const k = Math.min(W / info.w, (c.maxH ?? 1300) / info.h) * (c.scale ?? 1);
+    const gw = even(info.w * k), gh = even(info.h * k);
+    w = W; h = H; rect = { x: (W - gw) / 2, y: Math.round(cy - gh / 2), w: gw, h: gh };
+    vf = `[0:v]${pre.join(",")}${grade},split[a][b];[a]${cover(W, H)},gblur=sigma=38,eq=brightness=-0.12:saturation=0.85[bg];[b]scale=${gw}:${gh},setsar=1[fg];[bg][fg]overlay=${rect.x}:${rect.y}`;
+  } else {
+    [w, h] = fit === "full" ? [W, H] : (c.box || [920, 518]).map(even);
+    rect = fit === "full" ? { x: 0, y: 0, w, h } : { x: Math.round((c.cx ?? HERO.cx) - w / 2), y: Math.round(cy - h / 2), w, h };
+    vf = `[0:v]${pre.join(",")}${grade},${cover(w, h)}`;
+  }
+  if (hold > 0) vf += `,tpad=stop_mode=clone:stop_duration=${r3(hold)}`; // freeze-frame at the end
+  vf += "[v]";
+  const st = fs.statSync(path.join(DIR, src));
+  const key = crypto.createHash("sha1").update(JSON.stringify([src, st.size, st.mtimeMs, from, speed, r3(srcLen), fit, w, h, fx, fy, z, hold, rect, grade, 2])).digest("hex").slice(0, 10);
+  const base = path.join("assets", "clips", `${path.basename(src).replace(/\.[^.]+$/, "").replace(/[^\w-]+/g, "_").slice(0, 40)}-${key}`);
+  fs.mkdirSync(path.join(DIR, "assets", "clips"), { recursive: true });
+  const total = r3(playDur + hold);
+  const mp4 = `${base}.mp4`, poster = `${base}.jpg`;
+  if (!fs.existsSync(path.join(DIR, mp4))) {
+    ff(["-ss", String(from), "-t", String(r3(srcLen + 0.1)), "-i", path.join(DIR, src), "-filter_complex", vf, "-map", "[v]", "-an", "-t", String(total),
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-g", "10", "-movflags", "+faststart", path.join(DIR, mp4)]);
+    // the frame under the freeze (or the last one): lenses and boxes on a clip read it
+    ff(["-sseof", "-0.05", "-i", path.join(DIR, mp4), "-frames:v", "1", "-q:v", "3", path.join(DIR, poster)]);
+  }
+  let wav = null;
+  if (c.sound) {
+    if (!info.audio) console.warn(`clip ${src}: no audio stream, sound ignored`);
+    else {
+      wav = `${base}.wav`;
+      if (!fs.existsSync(path.join(DIR, wav)))
+        ff(["-ss", String(from), "-t", String(r3(srcLen)), "-i", path.join(DIR, src), "-vn", "-af", `${atempo(speed)},loudnorm=I=-24:TP=-2:LRA=11`, "-ar", "48000", "-ac", "2", path.join(DIR, wav)]);
+    }
+  }
+  return { mp4, poster, wav, w, h, rect, fit, total: r3(total), play: r3(playDur) };
+}
+let clipN = 0;
+// builds one clip into the clips composition; returns {rect,end} so the page can hide its hero and pin annotations
+function addClip(c, T, tEnd) {
+  const id = `cl${++clipN}`;
+  const speed = c.speed ?? 1, hold = c.hold ?? 0;
+  let play;
+  if (c.until !== undefined) play = at(c.until) - T - hold;
+  else if (c.to !== undefined) play = (tc(c.to) - tc(c.from ?? 0)) / speed;
+  else play = tEnd - T - hold;
+  play = Math.min(play, DUR - T - hold);
+  if (!(play > 0.1)) throw new Error(`clip ${c.src}: no time to play (${play?.toFixed?.(2)}s) at ${T.toFixed(2)}s`);
+  const P = prepClip(c, play);
+  const E = r3(T + P.total);
+  const fit = P.fit, r = P.rect;
+  const outer = fit === "card" ? `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px` : `left:0;top:0;width:${W}px;height:${H}px`;
+  const frame = fit === "card" && c.frame !== false ? " card" : "";
+  const rot = fit === "card" ? (c.rot ?? -1.5) : 0;
+  clipHTML.push(`<div class="vclip" id="${id}" style="${outer}"><div class="vframe${frame}" style="--rot:${rot}deg"><div class="vpush" id="${id}-p"><video id="${id}-v" class="clip" data-start="${r3(T)}" data-duration="${P.total}" data-track-index="1" muted playsinline src="${esc(P.mp4)}"></video></div></div></div>`);
+  let enter = c.enter || (fit === "card" ? "pop" : "cut");
+  if (T < 0.05 && enter === "pop") enter = "popin";
+  const EN = {
+    pop: `tl.fromTo("#${id}",{opacity:0,scale:0.55,rotation:-4},{opacity:1,scale:1,rotation:0,duration:0.26,ease:"back.out(1.8)"},${r3(T)});`,
+    popin: `tl.fromTo("#${id}",{opacity:1,scale:0.85},{opacity:1,scale:1,duration:0.26,ease:"back.out(2.2)",immediateRender:false},${r3(T)});`,
+    zoom: `tl.fromTo("#${id}",{opacity:0,scale:1.45},{opacity:1,scale:1,duration:0.22,ease:"power3.out"},${r3(T)});`,
+    zoomBlur: `tl.fromTo("#${id}",{opacity:0,scale:1.6,filter:"blur(18px)"},{opacity:1,scale:1,filter:"blur(0px)",duration:0.3,ease:"power3.out"},${r3(T)});`,
+    slideR: `tl.fromTo("#${id}",{opacity:1,x:1200,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out",immediateRender:false},${r3(T)});`,
+    slideL: `tl.fromTo("#${id}",{opacity:1,x:-1200,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out",immediateRender:false},${r3(T)});`,
+    drop: `tl.fromTo("#${id}",{opacity:1,y:-900,rotation:-6},{y:0,rotation:0,duration:0.34,ease:"back.out(1.5)",immediateRender:false},${r3(T)});`,
+    cut: `tl.set("#${id}",{opacity:1},${r3(T)});`,
+  };
+  clipJS.push(EN[enter] || EN.pop);
+  clipJS.push(`tl.set("#${id}",{opacity:0},${E});`);
+  if (c.push !== false) clipJS.push(`tl.fromTo("#${id}-p",{scale:1},{scale:${c.push ?? 1.04},duration:${r3(P.play)},ease:"sine.inOut"},${r3(T)});`);
+  if (c.flash) { // a white flash covering the cut (film -> studio and back)
+    const fid = `${id}-fl`; clipHTML.push(`<div class="vflash" id="${fid}"></div>`);
+    clipJS.push(`tl.fromTo("#${fid}",{opacity:0.95},{opacity:0,duration:0.16,ease:"power2.out",immediateRender:false},${r3(T)});tl.set("#${fid}",{opacity:0},${r3(T + 0.17)});`);
+  }
+  const kind = { pop: "pop", popin: "pop", cut: "whoosh" }[enter] || "whoosh";
+  cue(c.sfx ?? kind, T);
+  if (hold > 0) { // freeze-frame: the picture stops on the beat and the frame takes a hit
+    const tf = r3(T + P.play);
+    cue(c.holdSfx ?? "impact", tf, true);
+    if (c.holdShake !== false) shake(`#${id}`, tf, 0.2, 14, 1, clipJS);
+    if (c.holdZoom !== false) clipJS.push(`tl.fromTo("#${id}-p",{scale:${c.push === false ? 1 : c.push ?? 1.04}},{scale:${r3((c.push === false ? 1 : c.push ?? 1.04) * 1.08)},duration:0.18,ease:"power3.out",immediateRender:false},${tf});`);
+  }
+  if (P.wav) {
+    const vol = typeof c.sound === "number" ? c.sound : 1; // true ≈ 8 dB under the voice (a bed); 2 ≈ level with it
+    clipAudio.push(`<audio id="${id}-a" class="clip" data-start="${r3(T)}" data-duration="${r3(P.play)}" data-track-index="14" data-volume="${vol}" data-fade-in="0.04" data-fade-out="0.12" src="${esc(P.wav)}"></audio>`);
+  }
+  const hideNarr = c.narrator ?? (fit === "card" ? "keep" : "hidden");
+  if (hideNarr === "hidden") clipSpans.push({ t: r3(T), e: E });
+  return { id, rect: { ...P.rect, src: P.poster }, end: E };
 }
 
 // ---------------------------------------------------------------- stage build
@@ -190,7 +321,7 @@ pagesIn.forEach((p, pi) => {
   const lineEls = [];
   const pageLines = []; // every line of the page in order of creation (for strike-through)
   const heroGeo = [];   // {t, rect, id} of every hero of the page (for annotations pinned to the picture)
-  const heroAt = (T) => [...heroGeo].reverse().find((h) => h.t <= T + 0.02) || heroGeo[0];
+  const heroAt = (T) => [...heroGeo].sort((a, b) => a.t - b.t).reverse().find((h) => h.t <= T + 0.02 && !(h.until <= T)) || heroGeo[0];
   const addLine = (ln, tAbs, idx) => {
     const size = SIZE[ln.size || (idx === 0 ? "l" : "m")] || ln.size;
     const fs = fitSize(ln.text, size);
@@ -360,6 +491,19 @@ pagesIn.forEach((p, pi) => {
     if (hi === 0 || !h.keep) prevHeroSrc = h.src;
   });
   if (!heroes.length) prevHeroSrc = null;
+  // ---------- film clips: replace the hero while they play (the hero under them is hidden, then comes back)
+  const clipAt = (c, T) => {
+    const k = addClip(c, T, t1);
+    heroGeo.push({ t: T, rect: k.rect, id: k.id, until: k.end });
+    let hi = -1; heroes.forEach((h, j) => { if (h.t <= T + 0.02) hi = j; });
+    if (hi >= 0) {
+      stageJS.push(`tl.set("#${pid}-h${hi}",{opacity:0},${r3(T)});`);
+      const next = heroes[hi + 1] ? heroes[hi + 1].t : t1;
+      if (k.end < next - 0.05) stageJS.push(`tl.set("#${pid}-h${hi}",{opacity:1},${k.end});`);
+    }
+    if (c.shot) shots.push({ t: T, shot: c.shot });
+  };
+  if (p.clip) { clipAt(p.clip, r3(at(p.clip.at, t0))); prevHeroSrc = null; }
 
   // ---------- secondary logo above the hero (brand intro)
   if (p.logo) {
@@ -380,6 +524,7 @@ pagesIn.forEach((p, pi) => {
   for (const it of p.add || []) {
     if (it.hero) continue;
     const T = r3(at(it.at, t0));
+    if (it.clip) { clipAt(it.clip, T); continue; }
     if (it.line) {
       if (it.line.replace) lineEls.splice(0).forEach((le) => stageJS.push(`tl.set("#${le.id}-w",{opacity:0},${T});`)), (y = TOP);
       addLine(it.line, T, lineEls.length + 10 * (inner.length + 1));
@@ -693,11 +838,18 @@ const SHOT = {
   ...(edit.narratorShots || {}),
 };
 if (!shots.length || shots[0].t > 0.01) shots.unshift({ t: 0, shot: "intro" });
+// full-frame clips cover the studio: the narrator ducks out for the clip and comes back in the shot he'd have had
+for (const sp of clipSpans) {
+  const before = shots.filter((s) => s.t <= sp.e + 0.001 && !s.clip).sort((a, b) => a.t - b.t).at(-1);
+  for (let k = shots.length - 1; k >= 0; k--) if (shots[k].t > sp.t && shots[k].t < sp.e && !shots[k].clip) shots.splice(k, 1);
+  shots.push({ t: sp.t, shot: "hidden", clip: true });
+  if (sp.e < DUR - 0.05) shots.push({ t: sp.e, shot: before?.shot || "wide", clip: true, silent: true });
+}
 const narJS = [];
 shots.sort((a, b) => a.t - b.t).forEach((s) => {
   const v = SHOT[s.shot] || SHOT.wide;
   narJS.push(`tl.set("#nar-cam",{x:${v.x},y:${v.y},scale:${v.s},rotation:${v.r}},${r3(s.t)});`);
-  if (s.shot === "close" && narr.type !== "none") cue("whoosh", s.t); // a punch-in is a camera move: it sounds
+  if (s.shot === "close" && !s.silent && narr.type !== "none") cue("whoosh", s.t); // a punch-in is a camera move: it sounds
 });
 // subtle idle sway (acting, not a pulse): +-1.2 deg every ~2.4 s, seeded
 for (let t = 0; t < DUR; t += 2.4) narJS.push(`tl.to("#nar-body",{rotation:${r3((rnd() - 0.5) * 2.4)},duration:2.4,ease:"sine.inOut"},${r3(t)});`);
@@ -822,8 +974,16 @@ fs.writeFileSync(path.join(DIR, "compositions/narrator.html"), sceneFile("narrat
   `#nar-cam{position:absolute;left:240px;top:1010px;width:600px;height:1100px;transform-origin:50% 8%}#nar-body{position:relative;width:100%;height:100%;transform-origin:50% 95%}#nar-body svg{width:600px;height:1100px}`,
   `    <div id="nar-cam"><div id="nar-body">${narratorInner}</div></div>`, narJS));
 
+if (clipHTML.length) fs.writeFileSync(path.join(DIR, "compositions/clips.html"), sceneFile("clips",
+  `.vclip{position:absolute;opacity:0}.vframe{position:absolute;inset:0;overflow:hidden;transform:rotate(var(--rot))}
+.vframe.card{outline:12px solid #fff;box-shadow:0 0 0 17px #0b0b0b,0 26px 30px 8px rgba(0,0,0,.32)}
+.vpush{position:absolute;inset:0;transform-origin:50% 50%}.vpush video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+.vflash{position:absolute;left:0;top:0;width:${W}px;height:${H}px;background:#fff;opacity:0}`,
+  clipHTML.join("\n"), clipJS));
+else if (fs.existsSync(path.join(DIR, "compositions/clips.html"))) fs.rmSync(path.join(DIR, "compositions/clips.html"));
+
 // audio
-const audioTags = [];
+const audioTags = [...clipAudio];
 audioTags.push(`<audio id="vo" class="clip" data-start="0" data-duration="${DUR}" data-track-index="10" data-volume="${edit.audio.voVolume ?? 1}" src="${esc(edit.audio.voiceover)}"></audio>`);
 if (!edit.audio.music && edit.audio.music !== false) {
   const m = fs.existsSync(path.join(DIR, "assets")) && fs.readdirSync(path.join(DIR, "assets")).find((f) => /^music\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f));
@@ -887,8 +1047,9 @@ const index = `<!doctype html>
     <div id="root" data-composition-id="main" data-start="0" data-duration="${DUR}" data-width="${W}" data-height="${H}">
       <img id="bg" class="clip" data-start="0" data-duration="${DUR}" data-track-index="0" src="${esc(edit.style?.background || "assets/bg/studio-grey.png")}" style="z-index:1" alt="" />
       <div id="narrator" data-composition-id="narrator" data-composition-src="compositions/narrator.html" data-start="0" data-duration="${DUR}" data-track-index="3" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:2"${narr.type === "none" ? " data-hidden" : ""}></div>
-      <div id="stage" data-composition-id="stage" data-composition-src="compositions/stage.html" data-start="0" data-duration="${DUR}" data-track-index="1" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:3"></div>
-      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="${DUR}" data-track-index="2" data-track-kind="captions" data-width="${W}" data-height="${H}" style="z-index:4"></div>
+      <div id="stage" data-composition-id="stage" data-composition-src="compositions/stage.html" data-start="0" data-duration="${DUR}" data-track-index="1" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:4"></div>${clipHTML.length ? `
+      <div id="clips" data-composition-id="clips" data-composition-src="compositions/clips.html" data-start="0" data-duration="${DUR}" data-track-index="4" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:3"></div>` : ""}
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="${DUR}" data-track-index="2" data-track-kind="captions" data-width="${W}" data-height="${H}" style="z-index:5"></div>
       ${audioTags.join("\n      ")}
     </div>
     <script>
@@ -899,6 +1060,6 @@ const index = `<!doctype html>
 </html>
 `;
 fs.writeFileSync(path.join(DIR, "index.html"), index);
-const report = { duration: DUR, pages: pages.length, captions: capGroups.length, sfx: sfxCues.length, sfxPerMin: r3(sfxCues.length / (DUR / 60)), avgPage: r3(DUR / Math.max(1, pages.length)) };
+const report = { duration: DUR, pages: pages.length, clips: clipN, captions: capGroups.length, sfx: sfxCues.length, sfxPerMin: r3(sfxCues.length / (DUR / 60)), avgPage: r3(DUR / Math.max(1, pages.length)) };
 fs.writeFileSync(path.join(DIR, "build-report.json"), JSON.stringify({ ...report, cues: sfxCues }, null, 2));
 console.log(JSON.stringify(report));

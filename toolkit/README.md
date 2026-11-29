@@ -31,6 +31,7 @@ toolkit/scripts/new-video.sh my-car /path/to/materials ...     # 1. разлож
 toolkit/scripts/make_words.sh videos/my-car en                 # 2. тайминги слов (de / ru / … — язык озвучки)
 # 3. вырезать фон у фото:  (cd videos/my-car && $H remove-background assets/img/car.jpg ...)
 # 4. Claude пишет videos/my-car/edit.json по Bible §11 (раскадровка по фразам)
+#    фрагменты фильмов: исходники видео лежат в videos/my-car/input/, в edit.json — "clip" (EDIT_SCHEMA.md, «Клипы»)
 node toolkit/build.mjs videos/my-car                           # 5. сборка (печатает отчёт: страниц, SFX/мин)
 (cd videos/my-car && $H check --json)                          # 6. проверка композиции
 (cd videos/my-car && $H snapshot --at 0.5,5,12,...)            # 7. посмотреть кадры, править edit.json → 5

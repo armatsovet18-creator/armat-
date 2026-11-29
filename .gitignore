@@ -7,3 +7,5 @@ qa/
 __pycache__/
 videos/*/input/originals/
 videos/*/input/transcribe.*
+videos/*/assets/clips/
+toolkit/examples/*/assets/clips/
