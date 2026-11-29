@@ -59,16 +59,20 @@
       #carWrap { position: absolute; left: 90px; top: 590px; width: 900px; height: 470px; }
       #carMove { position: absolute; inset: 0; }
       #carBob { position: absolute; inset: 0; transform-origin: 50% 85%; }
-      .carLayer { position: absolute; left: 0; top: 0; width: 900px; height: 450px; }
-      .carLayer svg { display: block; width: 900px; height: 450px; overflow: visible; }
+      .carLayer { position: absolute; left: 0; top: 120px; width: 900px; height: 296px; }
+      .carLayer .body { position: absolute; left: 0; top: 0; width: 900px; height: 296px; }
+      /* photo is 1165x383 -> scale 0.7725; wheel 160px -> 123.6px, centres (190.8,220.2) and (734.6,220.2) */
+      .carLayer .wheel { position: absolute; top: 158.4px; width: 123.6px; height: 123.6px; }
+      .carLayer .wheel.rear { left: 129px; }
+      .carLayer .wheel.front { left: 672.8px; }
       #carB, #carC { clip-path: inset(0% 100% 0% 0%); }
       #shadow {
-        position: absolute; left: 120px; top: 415px; width: 660px; height: 46px;
+        position: absolute; left: 70px; top: 392px; width: 780px; height: 46px;
         border-radius: 50%;
         background: radial-gradient(ellipse at center, rgba(0,0,0,0.30), rgba(0,0,0,0) 70%);
       }
       #scan {
-        position: absolute; left: -10px; top: 60px; width: 10px; height: 420px;
+        position: absolute; left: -10px; top: 90px; width: 10px; height: 350px;
         background: var(--scan); border-radius: 6px; opacity: 0;
         box-shadow: 0 0 18px 6px rgba(60,200,255,0.65), 0 0 50px 12px rgba(60,200,255,0.35);
       }
@@ -93,115 +97,56 @@
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1080" data-height="1920">
 
-      <!-- Shared SVG defs: hand-drawn wobble on the car outlines -->
-      <svg width="0" height="0" style="position:absolute">
-        <defs>
-          <filter id="sketch" x="-5%" y="-10%" width="110%" height="120%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
-          </filter>
-        </defs>
-      </svg>
 
       <div id="header" class="clip" data-start="0" data-duration="7" data-track-index="0">
         <span data-var-text="series">AUTO-CODES · #1</span><span>AUDI</span>
       </div>
 
       <!-- Badges -->
-      <div id="b1" class="badge clip" data-start="0" data-duration="2.7" data-track-index="1"><div class="in"><span class="tile y">A</span><span class="tile">3</span></div></div>
-      <div id="b2" class="badge clip" data-start="2.7" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">S</span><span class="tile">3</span></div></div>
-      <div id="b3" class="badge clip" data-start="4" data-duration="3" data-track-index="1"><div class="in"><span class="tile r">RS</span><span class="tile">3</span></div></div>
+      <div id="b1" class="badge clip" data-start="0" data-duration="2.7" data-track-index="1"><div class="in"><span class="tile y">A</span><span class="tile">4</span></div></div>
+      <div id="b2" class="badge clip" data-start="2.7" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">S</span><span class="tile">4</span></div></div>
+      <div id="b3" class="badge clip" data-start="4" data-duration="3" data-track-index="1"><div class="in"><span class="tile r">RS</span><span class="tile">4</span></div></div>
 
       <!-- Car -->
       <div id="carWrap" class="clip" data-start="0" data-duration="7" data-track-index="2" data-layout-allow-overflow>
         <div id="carMove">
-          <div class="streak" id="s1" style="left:-420px; top:250px; width:380px"></div>
-          <div class="streak" id="s2" style="left:-300px; top:320px; width:260px"></div>
-          <div class="streak" id="s3" style="left:-480px; top:390px; width:430px"></div>
-          <div class="streak" id="s4" style="left:-260px; top:190px; width:200px"></div>
+          <div class="streak" id="s1" style="left:-420px; top:230px; width:380px"></div>
+          <div class="streak" id="s2" style="left:-300px; top:290px; width:260px"></div>
+          <div class="streak" id="s3" style="left:-480px; top:360px; width:430px"></div>
+          <div class="streak" id="s4" style="left:-260px; top:180px; width:200px"></div>
           <div id="shadow"></div>
           <div id="carBob">
-            <div class="carLayer" id="carA" data-body="#c9ced4" data-rim="#e3e6ea" data-gap="#2b2d31" data-caliper="#55585e"></div>
-            <div class="carLayer" id="carB" data-body="#e6c62a" data-rim="#3b3c40" data-gap="#151517" data-caliper="#55585e"></div>
-            <div class="carLayer" id="carC" data-body="#7ed23f" data-rim="#45464b" data-gap="#151517" data-caliper="#e0262c"></div>
+            <div class="carLayer" id="carA">
+              <img class="body" src="assets/car/body-silver.png" alt="" />
+              <img class="wheel spin rear" src="assets/car/wheel-rear.png" alt="" />
+              <img class="wheel spin front" src="assets/car/wheel-front.png" alt="" />
+            </div>
+            <div class="carLayer" id="carB">
+              <img class="body" src="assets/car/body-yellow.png" alt="" />
+              <img class="wheel spin rear" src="assets/car/wheel-rear-dark.png" alt="" />
+              <img class="wheel spin front" src="assets/car/wheel-front-dark.png" alt="" />
+            </div>
+            <div class="carLayer" id="carC">
+              <img class="body" src="assets/car/body-green.png" alt="" />
+              <img class="wheel spin rear" src="assets/car/wheel-rear-dark.png" alt="" />
+              <img class="wheel spin front" src="assets/car/wheel-front-dark.png" alt="" />
+            </div>
             <div id="scan"></div>
           </div>
         </div>
       </div>
 
       <!-- Words -->
-      <div id="w1" class="word y clip" data-start="0.35" data-duration="2.3" data-track-index="3"><span class="in">A3</span></div>
+      <div id="w1" class="word y clip" data-start="0.35" data-duration="2.3" data-track-index="3"><span class="in">A4</span></div>
       <div id="w2" class="word y clip" data-start="2.7" data-duration="1.3" data-track-index="3"><span class="in">SPORT</span></div>
       <div id="w3" style="font-size:112px" class="word y clip" data-start="4" data-duration="0.95" data-track-index="3"><span class="in">RENNSPORT</span></div>
       <div id="w4" class="word w clip" data-start="4.95" data-duration="2.05" data-track-index="3"><span class="in">LOS!</span></div>
     </div>
 
     <script>
-      // ---- Car drawing (static geometry; colours come from each layer's data-*) ----
-      const INK = "#141414";
-      function wheel(cx, d) {
-        const spokes = [0, 72, 144, 216, 288].map(a =>
-          `<path transform="rotate(${a})" d="M -6 -9 L -11 -37 Q 0 -41 11 -37 L 6 -9 Z" fill="${d.rim}" stroke="${INK}" stroke-width="2"/>`
-        ).join("");
-        return `
-          <g transform="translate(${cx},232)">
-            <circle r="58" fill="#1d1d1f" stroke="${INK}" stroke-width="4"/>
-            <circle r="52" fill="none" stroke="#3a3a3d" stroke-width="3"/>
-            <circle r="41" fill="${d.gap}"/>
-            <path d="M 14 -30 A 33 33 0 0 1 30 -12 L 22 -8 A 24 24 0 0 0 10 -22 Z" fill="${d.caliper}" stroke="${INK}" stroke-width="2"/>
-            <g class="spin">
-              <circle r="41" fill="none" stroke="${d.rim}" stroke-width="5"/>
-              ${spokes}
-              <circle r="11" fill="${d.rim}" stroke="${INK}" stroke-width="2.5"/>
-              <circle r="4" fill="${INK}"/>
-            </g>
-            <circle r="43" fill="none" stroke="${INK}" stroke-width="3"/>
-          </g>`;
-      }
-      function carSVG(d) {
-        const body = "M 70 232 L 52 200 Q 46 170 60 150 L 92 110 Q 112 88 150 80 L 420 66 Q 455 66 480 85 L 565 132 Q 680 142 728 160 Q 752 170 752 195 L 748 228 L 680 232 A 70 70 0 0 0 540 232 L 255 232 A 70 70 0 0 0 115 232 Z";
-        return `
-        <svg viewBox="100 0 600 300">
-          <g filter="url(#sketch)">
-          <g transform="translate(400 0) scale(0.86 1) translate(-400 0)">
-            <path d="${body}" fill="${d.body}"/>
-            <path d="M 52 200 L 748 206 L 748 228 L 680 232 A 70 70 0 0 0 540 232 L 255 232 A 70 70 0 0 0 115 232 L 70 232 Z" fill="#000" opacity="0.16"/>
-            <path d="M 66 160 Q 400 148 738 170 L 736 178 Q 400 160 64 170 Z" fill="#fff" opacity="0.38"/>
-            <path d="M 96 104 Q 112 84 150 78 L 418 70 Q 452 70 476 88 L 500 102 Q 300 90 96 112 Z" fill="#fff" opacity="0.25"/>
-            <path d="${body}" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
-            <!-- glasshouse -->
-            <path d="M 112 112 Q 126 92 156 86 L 414 79 Q 444 79 464 96 L 532 136 L 118 138 Z" fill="#26303a" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
-            <path d="M 200 86 L 250 84 L 200 136 L 160 137 Z" fill="#fff" opacity="0.16"/>
-            <path d="M 400 80 L 430 81 L 380 136 L 352 136 Z" fill="#fff" opacity="0.14"/>
-            <path d="M 150 86 L 178 85 L 168 138 L 136 138 Z" fill="${d.body}" stroke="${INK}" stroke-width="3"/>
-            <rect x="306" y="80" width="16" height="58" fill="#1b1f24" stroke="${INK}" stroke-width="2"/>
-            <!-- doors, handles, sill -->
-            <path d="M 322 138 L 326 222" stroke="${INK}" stroke-width="3" opacity="0.75"/>
-            <path d="M 532 138 Q 528 175 538 200" stroke="${INK}" stroke-width="3" opacity="0.75"/>
-            <path d="M 168 140 Q 230 160 250 215" stroke="${INK}" stroke-width="3" fill="none" opacity="0.6"/>
-            <rect x="262" y="152" width="34" height="8" rx="4" fill="#000" opacity="0.45"/>
-            <rect x="466" y="152" width="34" height="8" rx="4" fill="#000" opacity="0.45"/>
-            <path d="M 255 220 L 540 222" stroke="${INK}" stroke-width="3"/>
-            <path d="M 60 182 Q 400 176 748 190" stroke="${INK}" stroke-width="2" fill="none" opacity="0.45"/>
-            <!-- mirror, lights, grille -->
-            <path d="M 516 128 L 552 122 L 560 142 L 528 146 Z" fill="${d.body}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M 688 155 L 742 167 L 737 179 L 698 173 Z" fill="#eaf4fa" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M 700 166 L 736 173" stroke="#8fd8ff" stroke-width="3"/>
-            <path d="M 740 184 L 751 188 L 749 216 L 738 213 Z" fill="#1a1a1a" stroke="${INK}" stroke-width="2"/>
-            <path d="M 680 212 L 744 214 L 742 224 L 684 224 Z" fill="#222" opacity="0.8"/>
-            <path d="M 57 146 L 101 138 L 99 151 L 55 159 Z" fill="#c8202a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
-            <path d="M 54 206 L 100 210" stroke="${INK}" stroke-width="3" opacity="0.6"/>
-          </g>
-            ${wheel(215, d)}
-            ${wheel(581, d)}
-          </g>
-        </svg>`;
-      }
-      document.querySelectorAll(".carLayer").forEach(el => { el.innerHTML = carSVG(el.dataset); });
-
       // ---- Timeline ----
       const tl = gsap.timeline({ paused: true });
-      const WHEEL_PX = 2 * Math.PI * 58 * 1.5; // on-screen circumference
+      const WHEEL_PX = 2 * Math.PI * 79 * 0.7725; // on-screen circumference
       const turns = px => (px / WHEEL_PX) * 360;
       const spin = ".spin";
       const streaks = ".streak";
