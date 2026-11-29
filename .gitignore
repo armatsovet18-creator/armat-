@@ -4,3 +4,6 @@ renders/
 *.mp4
 qa/
 **/input/transcribe.*
+__pycache__/
+videos/*/input/originals/
+videos/*/input/transcribe.*

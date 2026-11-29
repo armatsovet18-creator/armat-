@@ -18,13 +18,19 @@ while IFS= read -r -d '' f; do
     *.txt|*.md|*.docx|*.rtf|*.srt) cp -n "$f" "$D/input/" ;;
     *.wav|*.mp3|*.m4a|*.aac|*.ogg|*.flac)
       dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" | cut -d. -f1)
-      if echo "$lb" | grep -Eq 'voice|vo[_ .-]|озвуч|narrat|speech|голос'; then cp -n "$f" "$D/assets/voiceover.${lb##*.}"
-      elif echo "$lb" | grep -Eq 'music|bgm|beat|track|музык'; then cp -n "$f" "$D/assets/music.${lb##*.}"
+      # TTS services name their files after themselves (ElevenLabs_…, …_Narrative_…) — that is a voiceover
+      if echo "$lb" | grep -Eq 'voice|vo[_ .-]|озвуч|narrat|speech|голос|elevenlabs|eleven_|tts|sprecher|stimme|murf|playht|speechify'; then cp -n "$f" "$D/assets/voiceover.${lb##*.}"
+      elif echo "$lb" | grep -Eq 'music|bgm|beat|track|музык|musik'; then cp -n "$f" "$D/assets/music.${lb##*.}"
       elif [ "${dur:-0}" -lt 4 ]; then cp -n "$f" "$D/assets/sfx/"
       else cp -n "$f" "$D/input/"; echo "?? long audio, classify by ear/purpose: $b"; fi ;;
     *.mp4|*.mov|*.webm) cp -n "$f" "$D/input/"; echo "?? video file (footage/reference?): $b" ;;
   esac
 done < <(find "$src" -type f -print0)
+# no named voiceover: a single unclassified long audio file is the voiceover
+if ! ls "$D"/assets/voiceover.* >/dev/null 2>&1; then
+  long=("$D"/input/*.wav "$D"/input/*.mp3 "$D"/input/*.m4a "$D"/input/*.aac "$D"/input/*.ogg "$D"/input/*.flac)
+  if [ "${#long[@]}" = 1 ]; then x="${long[0]}"; mv "$x" "$D/assets/voiceover.${x##*.}"; echo "voiceover = $(basename "$x") (only long audio)"; fi
+fi
 # script text: .docx -> txt
 for x in "$D"/input/*.docx; do python3 - "$x" <<'PY'
 import sys,zipfile,re

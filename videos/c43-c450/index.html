@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-resolution="portrait" data-composition-variables='[{"id":"color-yellow","type":"color","label":"Title yellow","default":"#FFDD33"},{"id":"color-red","type":"color","label":"Caption red","default":"#F83434"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box}
+      html,body{width:1080px;height:1920px;overflow:hidden;background:#e6e6e6}
+      #bg{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="95.164" data-width="1080" data-height="1920">
+      <img id="bg" class="clip" data-start="0" data-duration="95.164" data-track-index="0" src="assets/bg/studio-grey.png" style="z-index:1" alt="" />
+      <div id="narrator" data-composition-id="narrator" data-composition-src="compositions/narrator.html" data-start="0" data-duration="95.164" data-track-index="3" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:2"></div>
+      <div id="stage" data-composition-id="stage" data-composition-src="compositions/stage.html" data-start="0" data-duration="95.164" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:3"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="95.164" data-track-index="2" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index:4"></div>
+      <audio id="vo" class="clip" data-start="0" data-duration="95.164" data-track-index="10" data-volume="1" src="assets/voiceover.mp3"></audio>
+      <audio id="sfx0" class="clip" data-start="0.028" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_1.wav"></audio>
+      <audio id="sfx1" class="clip" data-start="2.852" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_2.wav"></audio>
+      <audio id="sfx2" class="clip" data-start="6.978" data-duration="0.38" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_1.wav"></audio>
+      <audio id="sfx3" class="clip" data-start="11.539" data-duration="0.44" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_2.wav"></audio>
+      <audio id="sfx4" class="clip" data-start="16.349" data-duration="0.5" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_3.wav"></audio>
+      <audio id="sfx5" class="clip" data-start="20.349" data-duration="0.38" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_1.wav"></audio>
+      <audio id="sfx6" class="clip" data-start="22.475" data-duration="0.44" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_2.wav"></audio>
+      <audio id="sfx7" class="clip" data-start="26.542" data-duration="0.5" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_3.wav"></audio>
+      <audio id="sfx8" class="clip" data-start="30.353" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_3.wav"></audio>
+      <audio id="sfx9" class="clip" data-start="34.098" data-duration="0.38" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_1.wav"></audio>
+      <audio id="sfx10" class="clip" data-start="37.684" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_1.wav"></audio>
+      <audio id="sfx11" class="clip" data-start="40.564" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_2.wav"></audio>
+      <audio id="sfx12" class="clip" data-start="44.412" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_3.wav"></audio>
+      <audio id="sfx13" class="clip" data-start="47.911" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_1.wav"></audio>
+      <audio id="sfx14" class="clip" data-start="49.509" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_2.wav"></audio>
+      <audio id="sfx15" class="clip" data-start="52.844" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_3.wav"></audio>
+      <audio id="sfx16" class="clip" data-start="56.909" data-duration="0.44" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_2.wav"></audio>
+      <audio id="sfx17" class="clip" data-start="58.987" data-duration="0.5" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_3.wav"></audio>
+      <audio id="sfx18" class="clip" data-start="62.378" data-duration="0.38" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_1.wav"></audio>
+      <audio id="sfx19" class="clip" data-start="65.212" data-duration="0.22" data-track-index="13" data-volume="0.22" src="assets/sfx-kit/swish_1.wav"></audio>
+      <audio id="sfx20" class="clip" data-start="69.611" data-duration="0.44" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_2.wav"></audio>
+      <audio id="sfx21" class="clip" data-start="73.614" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_1.wav"></audio>
+      <audio id="sfx22" class="clip" data-start="75.092" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_2.wav"></audio>
+      <audio id="sfx23" class="clip" data-start="79.365" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_3.wav"></audio>
+      <audio id="sfx24" class="clip" data-start="82.414" data-duration="0.5" data-track-index="12" data-volume="0.32" src="assets/sfx-kit/whoosh_3.wav"></audio>
+      <audio id="sfx25" class="clip" data-start="83.378" data-duration="0.38" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_1.wav"></audio>
+      <audio id="sfx26" class="clip" data-start="85.25" data-duration="0.6" data-track-index="12" data-volume="0.5" src="assets/sfx-kit/impact_1.wav"></audio>
+      <audio id="sfx27" class="clip" data-start="87.043" data-duration="0.44" data-track-index="13" data-volume="0.32" src="assets/sfx-kit/whoosh_2.wav"></audio>
+      <audio id="sfx28" class="clip" data-start="89.503" data-duration="0.09" data-track-index="12" data-volume="0.38" src="assets/sfx-kit/pop_1.wav"></audio>
+      <audio id="sfx29" class="clip" data-start="92.781" data-duration="0.09" data-track-index="13" data-volume="0.38" src="assets/sfx-kit/pop_2.wav"></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

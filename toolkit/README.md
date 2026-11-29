@@ -8,13 +8,14 @@ toolkit/
   EDIT_SCHEMA.md         формат монтажного плана
   scripts/
     new-video.sh         раскладывает материалы пользователя в videos/<slug>/
-    make_words.sh        тайминги слов: Whisper + исправление по сценарию, иначе офлайн-выравнивание
-    words.py             fix (Whisper + сценарий) / align (без ASR, ±0.15 с)
+    make_words.sh        тайминги слов: Whisper + исправление по сценарию, иначе офлайн-выравнивание (DTW)
+    words.py             fix (Whisper + сценарий) / dtw (espeak-ng + DTW + паузы, ±0.02–0.1 с) / align (запас, ±0.15 с)
     analyze_audio.py     огибающая голоса (рот), пики SFX, паузы
     make_bg.py           генератор серого «студийного» фона (seed, опц. оттенок)
     make_sfx_kit.sh      запасной набор SFX из шума (только если пользователь не дал свои)
     qa.sh                проверка готового MP4 + контакт-лист
-  template/assets/       шрифты, фон, рассказчик (SVG), sfx-kit
+  template/assets/       шрифты, фон, рассказчик: герой пользователя hero_mechanic.png/.json (по умолчанию)
+                         и запасной narrator.svg, sfx-kit
   examples/demo/         smoke-тест всего конвейера (плейсхолдеры, синтетический голос)
 ```
 
@@ -23,7 +24,7 @@ toolkit/
 ```bash
 H="node .claude/skills/hyperframes/scripts/plugin-cli.mjs"
 toolkit/scripts/new-video.sh my-car /path/to/materials        # 1. разложить материалы
-toolkit/scripts/make_words.sh videos/my-car en                 # 2. тайминги слов (ru для русской озвучки)
+toolkit/scripts/make_words.sh videos/my-car en                 # 2. тайминги слов (de / ru / … — язык озвучки)
 # 3. вырезать фон у фото:  (cd videos/my-car && $H remove-background assets/img/car.jpg ...)
 # 4. Claude пишет videos/my-car/edit.json по Bible §11 (раскадровка по фразам)
 node toolkit/build.mjs videos/my-car                           # 5. сборка (печатает отчёт: страниц, SFX/мин)
@@ -34,8 +35,12 @@ toolkit/scripts/qa.sh videos/my-car/renders/my-car.mp4 videos/my-car/assets/voic
 ```
 
 ## Заметки
-- Whisper-модели качаются с `huggingface.co` — хост добавлен в сеть окружения; в этой (первой) сессии
-  он ещё был закрыт, поэтому `make_words.sh` автоматически падает на офлайн-выравнивание по тексту сценария
-  (средняя ошибка 0.14 с на демо). С Whisper точность выше — проверять первым делом.
+- Whisper-модели качаются с `huggingface.co`. Хост добавлен в сеть окружения, но прокси его пока не пропускает,
+  поэтому `make_words.sh` сам переходит на офлайн-выравнивание по тексту сценария: espeak-ng произносит каждое
+  слово сценария (границы известны точно), DTW по MFCC накладывает синтез на настоящую озвучку, затем знаки
+  препинания «пришиваются» к реальным паузам и DTW повторяется внутри каждой фразы. На демо с эталоном:
+  средняя ошибка начала слова 0.02 с, максимум 0.13–0.18 с (было 0.14 / 0.59 у энергетического выравнивания).
+  Работает для любого языка espeak-ng (de, en, ru, fr, es, it…). Аббревиатуры (AMG, PS, IHI) читаются по буквам.
+- Ролик C43/C450 (`videos/c43-c450/`): немецкая озвучка 95 с, 21 страница, 184 титра, 30 SFX — все проверки `qa.sh` PASS.
 - Демо: `node toolkit/build.mjs toolkit/examples/demo` — все проверки `qa.sh` проходят (PASS).
 - Рендеры (`renders/`, `*.mp4`) в git не коммитятся.

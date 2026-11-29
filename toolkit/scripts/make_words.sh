@@ -18,8 +18,17 @@ if $HF transcribe "$vo" $args --json > input/transcribe.json 2>input/transcribe.
   else python3 -c "import json;j=json.load(open('$tj'));w=j if isinstance(j,list) else j.get('words',[]);json.dump([{'text':x['text'],'start':x['start'],'end':x['end']} for x in w],open('words.json','w'),ensure_ascii=False)"; echo "whisper words (no script to correct)"; fi
   echo "source: whisper"
 else
-  echo "whisper unavailable ($(tail -c 200 input/transcribe.json 2>/dev/null)); using offline aligner"
-  [ -n "$script" ] || { echo "no script text in input/ — the offline aligner needs it"; exit 1; }
-  python3 "$TK/scripts/words.py" align --script "$script" --audio "$vo" -o words.json
-  echo "source: offline aligner (±0.15 s typical) — check captions in the snapshot"
+  echo "whisper unavailable ($(tail -c 200 input/transcribe.json 2>/dev/null)); using offline alignment"
+  [ -n "$script" ] || { echo "no script text in input/ — offline alignment needs it"; exit 1; }
+  # best offline path: espeak-ng synthesis + DTW + pinning punctuation to pauses (±0.02-0.1 s)
+  if ! command -v espeak-ng >/dev/null 2>&1 && [ "$(id -u)" = 0 ]; then
+    (apt-get install -y espeak-ng >/dev/null 2>&1 || (apt-get update >/dev/null 2>&1 && apt-get install -y espeak-ng >/dev/null 2>&1)) || true
+  fi
+  voice="$lang"; [ "$lang" = en ] && voice=en-us
+  if command -v espeak-ng >/dev/null 2>&1 && python3 "$TK/scripts/words.py" dtw --lang "$voice" --script "$script" --audio "$vo" -o words.json; then
+    echo "source: espeak-ng + DTW alignment (lang $voice) — check captions in the snapshot"
+  else
+    python3 "$TK/scripts/words.py" align --script "$script" --audio "$vo" -o words.json
+    echo "source: energy aligner (±0.15 s typical, no espeak-ng) — check captions in the snapshot"
+  fi
 fi

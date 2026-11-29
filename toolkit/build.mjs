@@ -103,6 +103,24 @@ function cue(kind, t, force = false) {
   sfxCues.push({ t, kind });
 }
 
+// ---------------------------------------------------------------- image geometry
+// Images are drawn with object-fit: contain inside their box, so the picture's real rect on the canvas
+// is known at build time. Annotations (box, arrow, lens, tag) can then be pinned to a point of the
+// picture itself ("img": fractions of the image) instead of hand-measured canvas pixels.
+const sizeCache = {};
+function imgSize(src) {
+  if (!sizeCache[src]) {
+    const [w, h] = execFileSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path.join(DIR, src)]).toString().trim().split(",").map(Number);
+    sizeCache[src] = { w, h };
+  }
+  return sizeCache[src];
+}
+function containRect(src, left, top, bw, bh) {
+  const s = imgSize(src); const k = Math.min(bw / s.w, bh / s.h);
+  return { x: left + (bw - s.w * k) / 2, y: top + (bh - s.h * k) / 2, w: s.w * k, h: s.h * k, src };
+}
+const ptOn = (rect, fx, fy) => [Math.round(rect.x + fx * rect.w), Math.round(rect.y + fy * rect.h)];
+
 // ---------------------------------------------------------------- text helpers
 const fitSize = (text, size) => Math.min(size, Math.floor(MAXW / Math.max(1, [...text].length * CHARW)));
 function textSpan(id, text, color, fs, cls = "") {
@@ -135,6 +153,9 @@ pagesIn.forEach((p, pi) => {
   // ---------- headline lines (stacked from TOP)
   let y = TOP;
   const lineEls = [];
+  const pageLines = []; // every line of the page in order of creation (for strike-through)
+  const heroGeo = [];   // {t, rect, id} of every hero of the page (for annotations pinned to the picture)
+  const heroAt = (T) => [...heroGeo].reverse().find((h) => h.t <= T + 0.02) || heroGeo[0];
   const addLine = (ln, tAbs, idx) => {
     const size = SIZE[ln.size || (idx === 0 ? "l" : "m")] || ln.size;
     const fs = fitSize(ln.text, size);
@@ -185,6 +206,7 @@ pagesIn.forEach((p, pi) => {
       stageJS.push(`tl.set("#${id}-w",{opacity:1},${r3(t0 + lt)});`);
     }
     lineEls.push({ id, t: tAbs });
+    pageLines.push({ id, t: tAbs, top, fs, n: [...ln.text].length });
   };
   const lines = p.lines || (p.title ? [{ text: p.title }] : []);
   lines.forEach((ln, k) => addLine(ln, at(ln.at, t0 + 0.02 + k * 0.28), k));
@@ -197,16 +219,24 @@ pagesIn.forEach((p, pi) => {
   heroes.forEach((h, hi) => {
     const id = `${pid}-h${hi}`;
     const fit = h.fit || "car"; // car: wide 980x420 · engine: 640x520 · logo: 300x300 · tall: 520x520 · full: 1000x520
-    const box = { car: [980, 440], engine: [700, 520], logo: [320, 300], part: [520, 460], tall: [560, 520], full: [1020, 520] }[fit] || [980, 440];
+    let box = h.box || { car: [980, 440], engine: [700, 520], logo: [320, 300], part: [520, 460], tall: [560, 520], full: [1020, 520] }[fit] || [980, 440];
     const cy = h.cy ?? (fit === "logo" ? 300 : (HERO.top + HERO.bottom) / 2);
-    const left = Math.round(HERO.cx - box[0] / 2), top = Math.round(cy - box[1] / 2);
-    inner.push(`<div class="hero" id="${id}" style="left:${left}px;top:${top}px;width:${box[0]}px;height:${box[1]}px"><div class="push" id="${id}-p"><img id="${id}-img" src="${esc(h.src)}" alt=""/></div></div>`);
+    const cx = h.cx ?? HERO.cx;
+    let left = Math.round(cx - box[0] / 2), top = Math.round(cy - box[1] / 2);
+    const rect = containRect(h.src, left, top, box[0], box[1]);
+    if (h.card) { // a photo with its own background: framed print, box hugs the picture
+      box = [Math.round(rect.w), Math.round(rect.h)]; left = Math.round(rect.x); top = Math.round(rect.y);
+    }
+    heroGeo.push({ t: h.t, rect, id });
+    inner.push(`<div class="hero${h.card ? " card" : ""}" id="${id}" style="left:${left}px;top:${top}px;width:${box[0]}px;height:${box[1]}px"><div class="push" id="${id}-p"><img id="${id}-img" src="${esc(h.src)}" alt=""/></div></div>`);
     const lt = L(h.t);
     const same = hi === 0 && prevHeroSrc === h.src && !h.enter;
-    const enter = same ? "cut" : (h.enter || (fit === "logo" ? "drop" : "pop"));
+    let enter = same ? "cut" : (h.enter || (fit === "logo" ? "drop" : "pop"));
     const T = r3(t0 + lt);
+    if (T < 0.05 && enter === "pop") enter = "popin"; // frame 0 is the thumbnail: the hero is already there
     const E = {
       pop: `tl.fromTo("#${id}",{opacity:0,scale:0.55},{opacity:1,scale:1,duration:0.24,ease:"back.out(1.9)"},${T});`,
+      popin: `tl.fromTo("#${id}",{opacity:1,scale:0.82},{opacity:1,scale:1,duration:0.26,ease:"back.out(2.2)"},${T});`,
       zoom: `tl.fromTo("#${id}",{opacity:0,scale:1.45},{opacity:1,scale:1,duration:0.22,ease:"power3.out"},${T});`,
       slideR: `tl.fromTo("#${id}",{opacity:1,x:1150,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out"},${T});`,
       slideL: `tl.fromTo("#${id}",{opacity:1,x:-1150,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out"},${T});`,
@@ -223,7 +253,7 @@ pagesIn.forEach((p, pi) => {
       stageJS.push(`tl.fromTo("#${id}-p",{scale:1},{scale:${h.push ?? 1.035},duration:${r3(Math.max(0.3, until - h.t))},ease:"sine.inOut"},${T});`);
     if (h.pan) stageJS.push(`tl.fromTo("#${id}-p",{x:${-h.pan}},{x:${h.pan},duration:${r3(Math.max(0.3, until - h.t))},ease:"sine.inOut"},${T});`);
     if (heroes[hi + 1] && !heroes[hi + 1].keep) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(heroes[hi + 1].t)});`);
-    const kind = { pop: "pop", zoom: "whoosh", slideR: "whoosh", slideL: "whoosh", drive: "whoosh", driveR: "whoosh", drop: "whoosh", rise: "whoosh" }[enter];
+    const kind = { pop: "pop", popin: "pop", zoom: "whoosh", slideR: "whoosh", slideL: "whoosh", drive: "whoosh", driveR: "whoosh", drop: "whoosh", rise: "whoosh" }[enter];
     cue(h.sfx ?? kind, h.t);
     if (hi === 0 || !h.keep) prevHeroSrc = h.src;
   });
@@ -235,9 +265,15 @@ pagesIn.forEach((p, pi) => {
     inner.push(`<div class="hero" id="${id}" style="left:${540 - 170}px;top:${p.logo.top ?? 170}px;width:340px;height:240px"><img src="${esc(p.logo.src)}" alt=""/></div>`);
     const T = r3(at(p.logo.at, t0));
     stageJS.push(`tl.fromTo("#${id}",{opacity:1,y:-520,rotation:-8},{y:0,rotation:0,duration:0.36,ease:"back.out(1.6)"},${T});`);
+    if (p.logo.until) { const U = r3(at(p.logo.until)); stageJS.push(`tl.to("#${id}",{y:-420,opacity:0,duration:0.16,ease:"power3.in"},${r3(U - 0.16)});`); }
     cue(p.logo.sfx ?? "whoosh", T);
   }
 
+  // ---------- page diagram (drawn before the add-items so they layer on top of it)
+  if (p.diagram) {
+    const D = buildDiagram(p.diagram, `${pid}-dg`, r3(t0 + 0.02), t0, t1);
+    inner.push(D.html); stageJS.push(...D.js); cue(p.diagram.sfx ?? "pop", t0);
+  }
   // ---------- add items
   for (const it of p.add || []) {
     if (it.hero) continue;
@@ -247,11 +283,13 @@ pagesIn.forEach((p, pi) => {
       addLine(it.line, T, lineEls.length + 10 * (inner.length + 1));
     } else if (it.part) {
       // a part/accessory flying onto the hero (engine upgrades, icons): x,y = centre on canvas
-      const id = nid(`${pid}-pt`); const pw = it.part.w ?? 300;
-      inner.push(`<div class="part" id="${id}" style="left:${Math.round((it.part.x ?? 540) - pw / 2)}px;top:${Math.round((it.part.y ?? 690) - pw / 2)}px;width:${pw}px;height:${pw}px"><img src="${esc(it.part.src)}" alt=""/></div>`);
+      const id = nid(`${pid}-pt`); const pw = it.part.w ?? 300, ph = it.part.h ?? pw;
+      inner.push(`<div class="part" id="${id}" style="left:${Math.round((it.part.x ?? 540) - pw / 2)}px;top:${Math.round((it.part.y ?? 690) - ph / 2)}px;width:${pw}px;height:${ph}px"><img src="${esc(it.part.src)}" alt=""/></div>`);
       const d = it.part.from || "top";
       const from = { top: "y:-900", bottom: "y:900", left: "x:-900", right: "x:900", pop: "scale:0.2" }[d] || "y:-900";
-      stageJS.push(`tl.fromTo("#${id}",{opacity:1,${from},rotation:${d === "pop" ? 0 : -12}},{x:0,y:0,scale:1,rotation:0,duration:0.32,ease:"back.out(1.4)"},${T});`);
+      const rotEnd = it.part.rot ?? 0;
+      // starts invisible: a fromTo renders its start state before its time, and a "pop" start is on screen
+      stageJS.push(`tl.fromTo("#${id}",{opacity:0,${from},rotation:${d === "pop" ? rotEnd : rotEnd - 12}},{opacity:1,x:0,y:0,scale:1,rotation:${rotEnd},duration:0.32,ease:"back.out(1.4)"},${T});`);
       if (it.part.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(it.part.until))});`);
       cue(it.sfx ?? (d === "pop" ? "pop" : "whoosh"), T);
       if (it.part.label) {
@@ -260,18 +298,26 @@ pagesIn.forEach((p, pi) => {
         stageJS.push(`tl.fromTo("#${lid}",{opacity:0,y:12},{opacity:1,y:0,duration:0.16,ease:"power2.out"},${r3(T + 0.18)});`);
       }
     } else if (it.box) {
-      // highlight rectangle (yellow outline) drawn on: x,y,w,h on canvas
-      const id = nid(`${pid}-bx`); const b = it.box;
+      // highlight rectangle (yellow outline) drawn on: x,y,w,h on canvas, or img:[fx0,fy0,fx1,fy1] on the hero picture
+      const id = nid(`${pid}-bx`); const b = { ...it.box };
+      if (b.img) {
+        const r = heroAt(T).rect, pad = b.pad ?? 10;
+        const [x0, y0] = ptOn(r, b.img[0], b.img[1]), [x1, y1] = ptOn(r, b.img[2], b.img[3]);
+        Object.assign(b, { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad });
+      }
       inner.push(`<svg class="ov" id="${id}" style="left:${b.x}px;top:${b.y}px" width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}"><rect x="5" y="5" width="${b.w - 10}" height="${b.h - 10}" rx="10" fill="none" stroke="${C[b.color || "yellow"]}" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" id="${id}-r"/></svg>`);
       stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-r",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.35,ease:"power2.inOut"},${T});`);
+      if (b.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(b.until))});`);
       cue(it.sfx ?? "click", T);
     } else if (it.arrow) {
-      // pointer line from (x1,y1) to (x2,y2) with head, optional label at the tail
-      const id = nid(`${pid}-ar`); const a = it.arrow; const col = C[a.color || "blue"];
+      // pointer line from (x1,y1) to (x2,y2) with head, optional label at the tail; to:[fx,fy] pins the head to the hero picture
+      const id = nid(`${pid}-ar`); const a = { ...it.arrow }; const col = C[a.color || "blue"];
+      if (a.to) { [a.x2, a.y2] = ptOn(heroAt(T).rect, a.to[0], a.to[1]); }
       const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1), hl = 34;
       const hx1 = a.x2 - hl * Math.cos(ang - 0.5), hy1 = a.y2 - hl * Math.sin(ang - 0.5), hx2 = a.x2 - hl * Math.cos(ang + 0.5), hy2 = a.y2 - hl * Math.sin(ang + 0.5);
       inner.push(`<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-p" d="M${a.x1} ${a.y1} L${a.x2} ${a.y2}" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-h" d="M${hx1} ${hy1} L${a.x2} ${a.y2} L${hx2} ${hy2}" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0"/></svg>`);
       stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-p",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.25,ease:"power2.out"},${T});tl.set("#${id}-h",{opacity:1},${r3(T + 0.22)});`);
+      if (a.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(a.until))});`);
       if (a.label) { const lid = nid(`${pid}-al`); inner.push(`<div class="lab" id="${lid}" style="left:${a.x1 - 200}px;top:${a.y1 - 70}px;width:400px">${textSpan(lid + "t", esc(a.label.toUpperCase()), col, 40)}</div>`); stageJS.push(`tl.fromTo("#${lid}",{opacity:0},{opacity:1,duration:0.12},${r3(T + 0.1)});`); }
       cue(it.sfx ?? "click", T);
     } else if (it.bar) {
@@ -296,14 +342,41 @@ pagesIn.forEach((p, pi) => {
       const D = buildDiagram(it.diagram, `${pid}-d${uid++}`, T, t0, t1);
       inner.push(D.html); stageJS.push(...D.js);
       cue(it.sfx ?? "pop", T);
+    } else if (it.tag) {
+      // small label at a canvas point (x,y) or pinned to the hero picture (img:[fx,fy]); pops in
+      const id = nid(`${pid}-tg`); const g = it.tag; const col = C[g.color || "red"] || g.color;
+      let [x, y2] = g.img ? ptOn(heroAt(T).rect, g.img[0], g.img[1]) : [g.x ?? 540, g.y ?? 690];
+      x += g.dx ?? 0; y2 += g.dy ?? 0;
+      const fs = fitSize(g.text, g.size ?? 46);
+      inner.push(`<div class="lab" id="${id}" style="left:${Math.round(x - 300)}px;top:${Math.round(y2 - fs * 0.6)}px;width:600px">${textSpan(id + "t", esc(g.text.toUpperCase()), col, fs)}</div>`);
+      stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.3,rotation:${g.rot ?? 0}},{opacity:1,scale:1,rotation:${g.rot ?? 0},duration:0.22,ease:"back.out(2.4)"},${T});`);
+      if (g.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(g.until))});`);
+      cue(it.sfx ?? "pop", T);
+    } else if (it.strike) {
+      // red hand-drawn strike-through over a headline line of this page (line index in order of creation)
+      const id = nid(`${pid}-st`); const s = it.strike; const ln = pageLines[s.line ?? pageLines.length - 1];
+      const half = Math.min(500, (ln.n * CHARW * ln.fs) / 2 + 24), yy = ln.top + ln.fs * 0.5;
+      inner.push(`<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-p" d="M${540 - half} ${yy + 10} L${540 + half} ${yy - 12}" stroke="${C[s.color || "red"]}" stroke-width="${Math.round(ln.fs * 0.16)}" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`);
+      stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-p",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.24,ease:"power2.out"},${T});`);
+      cue(it.sfx ?? "swish", T);
+    } else if (it.lens) {
+      // magnifier: a round window at (x,y) showing the hero picture zoomed on point (fx,fy); optional pointer
+      const id = nid(`${pid}-ln`); const l = it.lens; const hg = heroAt(T); const r = l.r ?? 190;
+      const src = l.src ?? hg.rect.src; const zw = hg.rect.w * (l.zoom ?? 2.6), zh = hg.rect.h * (l.zoom ?? 2.6);
+      const [px, py] = ptOn(hg.rect, l.fx, l.fy);
+      const lx = l.x ?? 540, ly = l.y ?? 690;
+      if (l.pointer !== false) {
+        inner.push(`<svg class="ov full" id="${id}-pt" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><circle cx="${px}" cy="${py}" r="14" fill="none" stroke="#0b0b0b" stroke-width="7"/><path id="${id}-pl" d="M${px} ${py} L${lx} ${ly}" stroke="#0b0b0b" stroke-width="7" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>`);
+        stageJS.push(`tl.set("#${id}-pt",{opacity:1},${T});tl.fromTo("#${id}-pl",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.18,ease:"power2.out"},${T});`);
+      }
+      inner.push(`<div class="lens" id="${id}" style="left:${lx - r}px;top:${ly - r}px;width:${2 * r}px;height:${2 * r}px"><img src="${esc(src)}" alt="" style="width:${Math.round(zw)}px;height:${Math.round(zh)}px;left:${Math.round(r - l.fx * zw)}px;top:${Math.round(r - l.fy * zh)}px"/></div>`);
+      stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.2},{opacity:1,scale:1,duration:0.3,ease:"back.out(1.8)"},${r3(T + 0.1)});`);
+      if (l.until) stageJS.push(`tl.set(["#${id}","#${id}-pt"],{opacity:0},${r3(at(l.until))});`);
+      cue(it.sfx ?? "whoosh", T);
     } else if (it.hide) {
       for (const sel of [].concat(it.hide)) stageJS.push(`tl.set("${sel}",{opacity:0},${T});`);
     }
     if (it.shot) shots.push({ t: T, shot: it.shot });
-  }
-  if (p.diagram) {
-    const D = buildDiagram(p.diagram, `${pid}-dg`, r3(t0 + 0.02), t0, t1);
-    inner.push(D.html); stageJS.push(...D.js); cue(p.diagram.sfx ?? "pop", t0);
   }
   // an explicit sound for the page cut (heroes/diagrams already cue their own)
   if (p.sfx) cue(p.sfx, t0);
@@ -406,8 +479,12 @@ function buildDiagram(d, id, T, t0, t1) {
   if (d.type === "grid") {
     // 2-4 images with labels (platform siblings, rivals): items:[{src,label,at}]
     const it = d.items; const n = it.length; const pos = n === 2 ? [[290, cy], [790, cy]] : n === 3 ? [[290, cy - 120], [790, cy - 120], [540, cy + 150]] : [[290, cy - 130], [790, cy - 130], [290, cy + 150], [790, cy + 150]];
+    const [gw, gh] = d.size || [470, 250];
     let html = `<div class="ov full" id="${id}">`;
-    it.forEach((g, k) => { html += `<div class="gcell" id="${id}-g${k}" style="left:${pos[k][0] - 240}px;top:${pos[k][1] - 140}px"><div class="gimg"><img src="${esc(g.src)}" alt=""/></div>${textSpan(`${id}-gl${k}`, esc((g.label || "").toUpperCase()), C[g.color || "yellow"], fitSize(g.label || "", 44))}</div>`; });
+    it.forEach((g, k) => {
+      const rc = containRect(g.src, 0, 0, gw, gh); // explicit picture size, so a card frame hugs the picture
+      html += `<div class="gcell" id="${id}-g${k}" style="left:${pos[k][0] - gw / 2 - 5}px;top:${pos[k][1] - gh / 2 - 15}px;width:${gw + 10}px"><div class="gimg${g.card ? " card" : ""}" style="width:${gw}px;height:${gh}px"><img src="${esc(g.src)}" alt="" style="width:${Math.round(rc.w)}px;height:${Math.round(rc.h)}px"/></div>${g.label ? textSpan(`${id}-gl${k}`, esc(g.label.toUpperCase()), C[g.color || "yellow"], fitSize(g.label, g.labelSize ?? 44)) : ""}</div>`;
+    });
     html += `</div>`;
     js.push(`tl.set("#${id}",{opacity:1},${T});`);
     it.forEach((g, k) => { const tg = tAt(g.at, R3(T + k * 0.3)); js.push(`tl.fromTo("#${id}-g${k}",{opacity:0,scale:0.5},{opacity:1,scale:1,duration:0.22,ease:"back.out(1.8)"},${tg});`); if (k) cue("pop", tg); });
@@ -416,12 +493,17 @@ function buildDiagram(d, id, T, t0, t1) {
   if (d.type === "relation") {
     // A  ->  B (owner -> brand, old -> new)
     const a = d.a, b = d.b; let html = `<div class="ov full" id="${id}">`;
-    html += `<div class="gcell" id="${id}-a" style="left:70px;top:${cy - 130}px"><div class="gimg sm"><img src="${esc(a.src)}" alt=""/></div></div>`;
-    html += `<svg class="abs full" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-ar" d="M450 ${cy} L620 ${cy}" stroke="${C[d.color || "green"]}" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-ah" d="M590 ${cy - 26} L624 ${cy} L590 ${cy + 26}" stroke="${C[d.color || "green"]}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0"/></svg>`;
-    html += `<div class="gcell" id="${id}-b" style="left:${1080 - 70 - 480}px;top:${cy - 130}px"><div class="gimg sm"><img src="${esc(b.src)}" alt=""/></div></div></div>`;
+    const [gw, gh] = d.size || [400, 180];
+    const ax = Math.max(gw / 2 + 20, 270), bx = 1080 - ax; // picture centres
+    const x1 = ax + gw / 2 + 12, x2 = bx - gw / 2 - 12;      // arrow between them
+    const cell = (cid, g, cx) => { const rc = containRect(g.src, 0, 0, gw, gh);
+      return `<div class="gcell" id="${cid}" style="left:${cx - gw / 2 - 5}px;top:${cy - gh / 2}px;width:${gw + 10}px"><div class="gimg${g.card ? " card" : ""}" style="width:${gw}px;height:${gh}px"><img src="${esc(g.src)}" alt="" style="width:${Math.round(rc.w)}px;height:${Math.round(rc.h)}px"/></div>${g.label ? textSpan(cid + "l", esc(g.label.toUpperCase()), C[g.color || "yellow"], fitSize(g.label, 44)) : ""}</div>`; };
+    html += cell(`${id}-a`, a, ax);
+    html += `<svg class="abs full" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-ar" d="M${x1} ${cy} L${x2} ${cy}" stroke="${C[d.color || "green"]}" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" opacity="0"/><path id="${id}-ah" d="M${x2 - 30} ${cy - 26} L${x2 + 4} ${cy} L${x2 - 30} ${cy + 26}" stroke="${C[d.color || "green"]}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0"/></svg>`;
+    html += cell(`${id}-b`, b, bx) + `</div>`;
     const tb = tAt(d.bAt, R3(T + 0.45));
     js.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-a",{opacity:0,x:-200},{opacity:1,x:0,duration:0.22,ease:"power3.out"},${T});`);
-    js.push(`tl.fromTo("#${id}-ar",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.2},${R3(tb - 0.2)});tl.set("#${id}-ah",{opacity:1},${tb});`);
+    js.push(`tl.set("#${id}-ar",{opacity:1},${R3(tb - 0.2)});tl.fromTo("#${id}-ar",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.2},${R3(tb - 0.2)});tl.set("#${id}-ah",{opacity:1},${tb});`);
     js.push(`tl.fromTo("#${id}-b",{opacity:0,x:200},{opacity:1,x:0,duration:0.22,ease:"power3.out"},${tb});`);
     cue("whoosh", tb);
     return { html, js };
@@ -429,12 +511,22 @@ function buildDiagram(d, id, T, t0, t1) {
   if (d.type === "cyl") {
     // engine banks: banks:[n,n] circles in columns; colours per bank; angle label optional
     const banks = d.banks || [3, 3]; const cols = d.colors || ["blue", "green"]; const r = d.r ?? 40; const SP = Math.min(100, 440 / Math.max(...banks));
+    const gap = d.gap ?? 150, vee = d.vee ?? 0, span = Math.max(...banks) * SP;
     let s = `<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
-    if (d.block !== false) s += `<rect x="${540 - banks.length * 75 - 30}" y="${cy - (Math.max(...banks) * SP) / 2 - 40 + (d.stagger ? 10 : 0)}" width="${banks.length * 150 + 60}" height="${Math.max(...banks) * SP + 80}" rx="26" fill="#8f8f8f" stroke="#0b0b0b" stroke-width="10"/>`;
+    if (vee) {
+      // V engine seen from the front: two banks splayed +-vee degrees from a common crankcase
+      const by = cy + span / 2 + 30;
+      s += `<path d="M${540 - gap / 2 - 70} ${by - 10} Q540 ${by + 150} ${540 + gap / 2 + 70} ${by - 10} Z" fill="#7d7d7d" stroke="#0b0b0b" stroke-width="10"/>`;
+    } else if (d.block !== false) s += `<rect x="${540 - banks.length * gap / 2 - 30}" y="${cy - span / 2 - 40 + (d.stagger ? 10 : 0)}" width="${banks.length * gap + 60}" height="${span + 80}" rx="26" fill="#8f8f8f" stroke="#0b0b0b" stroke-width="10"/>`;
     banks.forEach((n, bi) => {
-      const x = 540 - ((banks.length - 1) * 150) / 2 + bi * 150;
+      const x = 540 - ((banks.length - 1) * gap) / 2 + bi * gap;
+      const ang = vee ? (bi === 0 ? -vee : vee) : 0;
+      s += `<g transform="rotate(${ang} ${x} ${cy + span / 2 + 30})">`;
+      if (vee) s += `<rect x="${x - r - 26}" y="${cy - span / 2 - 30}" width="${2 * r + 52}" height="${span + 60}" rx="22" fill="#9a9a9a" stroke="#0b0b0b" stroke-width="10"/>`;
       for (let k = 0; k < n; k++) { const yy = cy - ((n - 1) * SP) / 2 + k * SP + (d.stagger ? (bi % 2 ? 30 : -10) : 0); s += `<circle id="${id}-c${bi}-${k}" cx="${x}" cy="${yy}" r="${r}" fill="${C[cols[bi % cols.length]]}" stroke="#0b0b0b" stroke-width="9"/>`; }
+      s += `</g>`;
     });
+    if (d.label) s += `<text x="540" y="${vee ? cy + span / 2 + 78 : cy + span / 2 + 95}" text-anchor="middle" class="svgt" font-size="54" fill="${C.yellow}" stroke="#0b0b0b" stroke-width="9" paint-order="stroke">${esc(d.label.toUpperCase())}</text>`;
     s += `</svg>`;
     js.push(`tl.set("#${id}",{opacity:1},${T});`);
     let k2 = 0; banks.forEach((n, bi) => { for (let k = 0; k < n; k++) js.push(`tl.fromTo("#${id}-c${bi}-${k}",{scale:0,transformOrigin:"50% 50%"},{scale:1,duration:0.16,ease:"back.out(2.4)"},${R3(T + 0.05 * k2++)});`); });
@@ -480,7 +572,9 @@ capGroups.forEach((g, k) => {
 });
 
 // ---------------------------------------------------------------- narrator (shots, mouth from VO envelope, blinks, gestures)
-const narr = edit.narrator || { type: "svg" };
+// default narrator: the user's own host character (preset JSON next to the image), else the doodle SVG
+const NARR_PRESET = path.join(DIR, "assets/narrator/hero_mechanic.json");
+const narr = edit.narrator || (fs.existsSync(NARR_PRESET) ? JSON.parse(fs.readFileSync(NARR_PRESET, "utf8")) : { type: "svg" });
 const SHOT = {
   // x,y = translation of the 600x1100 narrator box (its top-left at 240,1010 in wide), s = scale, r = rotation
   wide: { x: 0, y: 0, s: 0.78, r: 0 },
@@ -495,6 +589,7 @@ const narJS = [];
 shots.sort((a, b) => a.t - b.t).forEach((s) => {
   const v = SHOT[s.shot] || SHOT.wide;
   narJS.push(`tl.set("#nar-cam",{x:${v.x},y:${v.y},scale:${v.s},rotation:${v.r}},${r3(s.t)});`);
+  if (s.shot === "close" && narr.type !== "none") cue("whoosh", s.t); // a punch-in is a camera move: it sounds
 });
 // subtle idle sway (acting, not a pulse): +-1.2 deg every ~2.4 s, seeded
 for (let t = 0; t < DUR; t += 2.4) narJS.push(`tl.to("#nar-body",{rotation:${r3((rnd() - 0.5) * 2.4)},duration:2.4,ease:"sine.inOut"},${r3(t)});`);
@@ -512,17 +607,47 @@ if (narr.type !== "none") {
     }
   });
   for (let t = 1.7 + rnd() * 2; t < DUR; t += 2.6 + rnd() * 2.2) narJS.push(`tl.set("#n-eyes-open",{opacity:0},${r3(t)});tl.set("#n-eyes-shut",{opacity:1},${r3(t)});tl.set("#n-eyes-open",{opacity:1},${r3(t + 0.13)});tl.set("#n-eyes-shut",{opacity:0},${r3(t + 0.13)});`);
-  // gestures: change arm pose on some page cuts
-  pages.forEach((p, k) => {
-    if (k === 0) return;
-    const pose = rnd();
-    const lu = pose < 0.35, rh = pose > 0.55;
-    narJS.push(`tl.set("#n-arm-l-down",{opacity:${lu ? 0 : 1}},${p.t0});tl.set("#n-arm-l-up",{opacity:${lu ? 1 : 0}},${p.t0});tl.set("#n-arm-r-down",{opacity:${rh ? 0 : 1}},${p.t0});tl.set("#n-arm-r-hip",{opacity:${rh ? 1 : 0}},${p.t0});`);
-  });
+  if (narr.type === "svg") {
+    // gestures: change arm pose on some page cuts
+    pages.forEach((p, k) => {
+      if (k === 0) return;
+      const pose = rnd();
+      const lu = pose < 0.35, rh = pose > 0.55;
+      narJS.push(`tl.set("#n-arm-l-down",{opacity:${lu ? 0 : 1}},${p.t0});tl.set("#n-arm-l-up",{opacity:${lu ? 1 : 0}},${p.t0});tl.set("#n-arm-r-down",{opacity:${rh ? 0 : 1}},${p.t0});tl.set("#n-arm-r-hip",{opacity:${rh ? 1 : 0}},${p.t0});`);
+    });
+  } else {
+    // a still character can't change pose: it reacts to every cut with a small squash-and-settle instead
+    narJS.push(`tl.set("#nar-react",{scaleY:1,y:0},0);`);
+    pages.forEach((p, k) => {
+      if (k === 0) return;
+      narJS.push(`tl.fromTo("#nar-react",{scaleY:0.965,y:10},{scaleY:1,y:0,duration:0.26,ease:"back.out(2.6)",immediateRender:false},${p.t0});`);
+    });
+  }
 }
 let narratorInner = "";
 if (narr.type === "svg") narratorInner = fs.readFileSync(path.join(DIR, narr.src || "assets/narrator/narrator.svg"), "utf8").replace(/<\?xml[^>]*>/, "");
-else if (narr.type === "image") narratorInner = `<img src="${esc(narr.src)}" style="width:600px;height:1100px;object-fit:contain;object-position:bottom" alt=""/>`;
+else if (narr.type === "image") {
+  // the user's own character (a still cut-out). If `face` is given (image pixels), a drawn mouth and
+  // eyelids are laid over the face so the still character talks and blinks with the voiceover.
+  const s = imgSize(narr.src); const k = Math.min(600 / s.w, 1100 / s.h);
+  const ox = (600 - s.w * k) / 2, oy = 1100 - s.h * k;
+  const P = (x, y) => [r3(ox + x * k), r3(oy + y * k)];
+  let ov = "";
+  const f = narr.face;
+  if (f) {
+    const skin = f.skin || "#f4f4f4", ink = f.ink || "#111", sw = r3(Math.max(2.5, (f.line ?? 6) * k));
+    const [mx, my] = P(f.mouth[0], f.mouth[1]); const mw = f.mouth[2] * k / 2; // half width
+    const patch = `<ellipse cx="${mx}" cy="${my}" rx="${r3(mw * 1.25)}" ry="${r3(mw * 0.5)}" fill="${skin}"/>`;
+    const mouth = (depth, teeth) => `${patch}<path d="M${r3(mx - mw * 0.78)} ${r3(my - mw * 0.12)} Q${mx} ${r3(my - mw * 0.24)} ${r3(mx + mw * 0.78)} ${r3(my - mw * 0.16)} Q${r3(mx + mw * 0.55)} ${r3(my + depth)} ${mx} ${r3(my + depth)} Q${r3(mx - mw * 0.6)} ${r3(my + depth)} ${r3(mx - mw * 0.78)} ${r3(my - mw * 0.12)} Z" fill="#2b2b2b" stroke="${ink}" stroke-width="${sw}" stroke-linejoin="round"/>` +
+      (teeth ? `<path d="M${r3(mx - mw * 0.55)} ${r3(my - mw * 0.1)} L${r3(mx + mw * 0.55)} ${r3(my - mw * 0.13)}" stroke="#fff" stroke-width="${r3(sw * 1.3)}" stroke-linecap="round"/>` : "") +
+      `<path d="M${r3(mx - mw * 0.32)} ${r3(my + depth * 0.72)} Q${mx} ${r3(my + depth * 0.4)} ${r3(mx + mw * 0.32)} ${r3(my + depth * 0.72)}" stroke="#e46a6a" stroke-width="${r3(sw * 1.2)}" fill="none" stroke-linecap="round"/>`;
+    const lids = (f.eyes || []).map(([x, y, r]) => { const [ex, ey] = P(x, y); const rr = r * k; return `<circle cx="${ex}" cy="${ey}" r="${r3(rr * 1.35)}" fill="${skin}"/><path d="M${r3(ex - rr * 1.2)} ${ey} Q${ex} ${r3(ey + rr * 0.9)} ${r3(ex + rr * 1.2)} ${ey}" stroke="${ink}" stroke-width="${sw}" fill="none" stroke-linecap="round"/>`; }).join("");
+    ov = `<svg viewBox="0 0 600 1100" width="600" height="1100" style="position:absolute;left:0;top:0;overflow:visible">` +
+      `<g id="n-mouth-closed"></g><g id="n-mouth-open" opacity="0">${mouth(mw * 0.42, false)}</g><g id="n-mouth-wide" opacity="0">${mouth(mw * 0.7, true)}</g>` +
+      `<g id="n-eyes-open"></g><g id="n-eyes-shut" opacity="0">${lids}</g></svg>`;
+  }
+  narratorInner = `<div id="nar-react" style="position:absolute;inset:0;transform-origin:50% 100%"><img src="${esc(narr.src)}" style="position:absolute;left:0;top:0;width:600px;height:1100px;object-fit:contain;object-position:bottom" alt=""/>${ov}</div>`;
+}
 else if (narr.type === "video") narratorInner = `<video id="nar-vid" class="clip" data-start="0" data-duration="${DUR}" muted playsinline src="${esc(narr.src)}" style="width:600px;height:1100px;object-fit:contain"></video>`;
 
 // ---------------------------------------------------------------- write files
@@ -560,7 +685,10 @@ const stageCss = `.page{position:absolute;inset:0}
 .shine{position:absolute;left:0;top:0;color:transparent;-webkit-text-stroke:0!important;text-shadow:none!important;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);background-size:260% 100%;background-position:130% 0;-webkit-background-clip:text;background-clip:text}
 .hero,.part{position:absolute;opacity:0;display:flex;align-items:center;justify-content:center}
 .push{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
-.hero img,.part img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 18px 14px rgba(0,0,0,.28))}
+.hero img,.part img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 18px 14px rgba(0,0,0,.28))}
+.hero.card img,.gimg.card img{object-fit:cover;filter:none;outline:12px solid #fff;box-shadow:0 0 0 17px #0b0b0b,0 26px 30px 8px rgba(0,0,0,.32);transform:rotate(-1.5deg)}
+.lens{position:absolute;border-radius:50%;overflow:hidden;border:10px solid #0b0b0b;box-shadow:0 0 0 9px #fff,0 18px 26px 6px rgba(0,0,0,.35);background:#fff;opacity:0}
+.lens img{position:absolute;max-width:none;max-height:none}
 .lab{position:absolute;text-align:center;opacity:0}
 .abs{position:absolute;overflow:visible}.abs.full{left:0;top:0;width:${W}px;height:${H}px}
 .ov{position:absolute;opacity:0;overflow:visible}.ov.full{left:0;top:0;width:${W}px;height:${H}px}
@@ -578,7 +706,7 @@ fs.writeFileSync(path.join(DIR, "compositions/captions.html"), sceneFile("captio
   `.cap{position:absolute;left:0;top:${CAP_Y - 60}px;width:${W}px;height:120px}.capin{width:100%;height:100%;display:flex;align-items:center;justify-content:center}`,
   capHTML.join("\n"), capJS));
 fs.writeFileSync(path.join(DIR, "compositions/narrator.html"), sceneFile("narrator",
-  `#nar-cam{position:absolute;left:240px;top:1010px;width:600px;height:1100px;transform-origin:50% 8%}#nar-body{width:100%;height:100%;transform-origin:50% 95%}#nar-body svg{width:600px;height:1100px}`,
+  `#nar-cam{position:absolute;left:240px;top:1010px;width:600px;height:1100px;transform-origin:50% 8%}#nar-body{position:relative;width:100%;height:100%;transform-origin:50% 95%}#nar-body svg{width:600px;height:1100px}`,
   `    <div id="nar-cam"><div id="nar-body">${narratorInner}</div></div>`, narJS));
 
 // audio
@@ -588,14 +716,28 @@ if (edit.audio.music) {
   const mv = edit.audio.musicVolume ?? 0.1;
   audioTags.push(`<audio id="music" class="clip" data-start="0" data-duration="${DUR}" data-track-index="11" data-volume="${mv}" data-fade-in="0.3" data-fade-out="1.2" data-media-start="${edit.audio.musicStart ?? 0}" src="${esc(edit.audio.music)}"></audio>`);
 }
-// budget: refs carry 14-21 effects a minute. Keep the most important ones, spaced >= 0.9 s
+// budget: refs carry 14-21 effects a minute, spread evenly (an effect every ~3 s, never a pile-up).
+// 1) impacts always; 2) scene-level whooshes up to 60 % of the budget; 3) the rest of the budget goes,
+// one by one, into the currently longest silent gap (best-priority cue nearest the gap's middle).
 const PRIO = { impact: 6, riser: 5, whoosh: 4, ding: 4, pop: 3, swish: 2, click: 1, type: 0 };
 const budget = Math.round((edit.audio.sfxPerMin ?? 19) * DUR / 60);
 const kept = [];
-for (const c of [...sfxCues].sort((a, b) => (PRIO[b.kind] - PRIO[a.kind]) || (a.t - b.t))) {
-  if (kept.length >= budget && c.kind !== "impact") continue;
-  if (c.kind !== "impact" && kept.some((k) => Math.abs(k.t - c.t) < 0.9)) continue;
-  kept.push(c);
+const spaced = (c) => !kept.some((k) => Math.abs(k.t - c.t) < 0.9);
+const byPrio = [...sfxCues].sort((a, b) => (PRIO[b.kind] - PRIO[a.kind]) || (a.t - b.t));
+for (const c of byPrio) if (c.kind === "impact") kept.push(c);
+const opener = byPrio.find((c) => c.t < 0.5); if (opener && spaced(opener)) kept.push(opener); // the hook's first frame sounds
+for (const c of byPrio) if (PRIO[c.kind] >= 4 && c.kind !== "impact" && kept.length < budget * 0.6 && spaced(c)) kept.push(c);
+const blocked = new Set();
+while (kept.length < budget) {
+  // the film's edges are not cues: a cue may sit right at 0 s or at the very end
+  const ts = [-1, ...kept.map((c) => c.t).sort((x, y) => x - y), DUR + 1];
+  const len = ([x, y]) => Math.min(y, DUR) - Math.max(x, 0);
+  const gaps = ts.slice(1).map((t, g) => [ts[g], t]).filter(([x, y]) => !blocked.has(`${x}|${y}`)).sort((g1, g2) => len(g2) - len(g1));
+  if (!gaps.length || len(gaps[0]) < 1.8) break;
+  const [x, y] = gaps[0], mid = (Math.max(x, 0) + Math.min(y, DUR)) / 2;
+  const cand = sfxCues.filter((c) => !kept.includes(c) && c.t > x + 0.9 && c.t < y - 0.9)
+    .sort((c1, c2) => (PRIO[c2.kind] - PRIO[c1.kind]) || (Math.abs(c1.t - mid) - Math.abs(c2.t - mid)));
+  if (cand.length) kept.push(cand[0]); else blocked.add(`${x}|${y}`);
 }
 sfxCues.length = 0; sfxCues.push(...kept);
 sfxCues.sort((a, b) => a.t - b.t).forEach((c, k) => {

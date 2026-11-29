@@ -1,0 +1,130 @@
+{
+  "duration": 95.164,
+  "pages": 21,
+  "captions": 184,
+  "sfx": 30,
+  "sfxPerMin": 18.915,
+  "avgPage": 4.532,
+  "cues": [
+    {
+      "t": 0,
+      "kind": "pop"
+    },
+    {
+      "t": 2.829,
+      "kind": "pop"
+    },
+    {
+      "t": 7.25,
+      "kind": "whoosh"
+    },
+    {
+      "t": 11.826,
+      "kind": "whoosh"
+    },
+    {
+      "t": 16.606,
+      "kind": "whoosh"
+    },
+    {
+      "t": 20.621,
+      "kind": "whoosh"
+    },
+    {
+      "t": 22.762,
+      "kind": "whoosh"
+    },
+    {
+      "t": 26.799,
+      "kind": "whoosh"
+    },
+    {
+      "t": 30.33,
+      "kind": "pop"
+    },
+    {
+      "t": 34.37,
+      "kind": "whoosh"
+    },
+    {
+      "t": 37.656,
+      "kind": "pop"
+    },
+    {
+      "t": 40.541,
+      "kind": "pop"
+    },
+    {
+      "t": 44.389,
+      "kind": "pop"
+    },
+    {
+      "t": 47.883,
+      "kind": "pop"
+    },
+    {
+      "t": 49.486,
+      "kind": "pop"
+    },
+    {
+      "t": 52.821,
+      "kind": "pop"
+    },
+    {
+      "t": 57.196,
+      "kind": "whoosh"
+    },
+    {
+      "t": 59.244,
+      "kind": "whoosh"
+    },
+    {
+      "t": 62.65,
+      "kind": "whoosh"
+    },
+    {
+      "t": 65.274,
+      "kind": "swish"
+    },
+    {
+      "t": 69.898,
+      "kind": "whoosh"
+    },
+    {
+      "t": 73.586,
+      "kind": "pop"
+    },
+    {
+      "t": 75.069,
+      "kind": "pop"
+    },
+    {
+      "t": 79.342,
+      "kind": "pop"
+    },
+    {
+      "t": 82.671,
+      "kind": "whoosh"
+    },
+    {
+      "t": 83.65,
+      "kind": "whoosh"
+    },
+    {
+      "t": 85.252,
+      "kind": "impact"
+    },
+    {
+      "t": 87.33,
+      "kind": "whoosh"
+    },
+    {
+      "t": 89.475,
+      "kind": "pop"
+    },
+    {
+      "t": 92.758,
+      "kind": "pop"
+    }
+  ]
+}

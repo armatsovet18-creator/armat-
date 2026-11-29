@@ -1,0 +1,1085 @@
+{
+ "title": "C43 AMG vs C450 AMG Sport — dasselbe Auto zweimal verkauft",
+ "words": "words.json",
+ "audio": {
+  "voiceover": "assets/voiceover.mp3",
+  "sfxDir": "assets/sfx",
+  "sfxPerMin": 19
+ },
+ "narrator": {
+  "type": "image",
+  "src": "assets/narrator/hero_mechanic.png",
+  "face": {
+   "mouth": [
+    292,
+    305,
+    64
+   ],
+   "eyes": [
+    [
+     227.5,
+     235.2,
+     9.5
+    ],
+    [
+     344.6,
+     226.3,
+     9.5
+    ]
+   ],
+   "skin": "#f4f4f4",
+   "line": 6
+  }
+ },
+ "pages": [
+  {
+   "at": 0,
+   "shot": "intro",
+   "logo": {
+    "src": "assets/img/mercedes_star.png",
+    "until": "zweimal"
+   },
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     700,
+     500
+    ],
+    "cy": 690,
+    "enter": "pop"
+   },
+   "lines": [
+    {
+     "text": "Zweimal verkauft",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "zweimal"
+    },
+    {
+     "text": "Tausende billiger",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine",
+     "at": "tausende"
+    }
+   ],
+   "add": [
+    {
+     "at": "zweimal",
+     "hide": [
+      "#pg1-h0"
+     ]
+    },
+    {
+     "at": "zweimal",
+     "diagram": {
+      "type": "grid",
+      "cy": 690,
+      "size": [
+       460,
+       360
+      ],
+      "items": [
+       {
+        "src": "assets/img/c43_rear.png",
+        "label": "C43 AMG",
+        "at": "zweimal"
+       },
+       {
+        "src": "assets/img/c450_tail.png",
+        "label": "C450 AMG Sport",
+        "card": true,
+        "at": "verkauft"
+       }
+      ]
+     }
+    },
+    {
+     "at": "schlechteren",
+     "box": {
+      "x": 572,
+      "y": 850,
+      "w": 436,
+      "h": 68,
+      "color": "yellow"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Das ist der C43",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 690,
+    "enter": "zoom",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "C43 AMG",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "C43"
+    }
+   ],
+   "add": [
+    {
+     "at": "C43 +0.45",
+     "box": {
+      "img": [
+       0.72,
+       0.4,
+       0.82,
+       0.457
+      ]
+     }
+    },
+    {
+     "at": "AMG",
+     "box": {
+      "img": [
+       0.185,
+       0.4,
+       0.305,
+       0.457
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "at": "3-Liter-V6",
+   "shot": "medium",
+   "lines": [
+    {
+     "text": "3-Liter-V6",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    },
+    {
+     "text": "– zwei Turbolader",
+     "color": "green",
+     "size": "s",
+     "reveal": "shine",
+     "at": "zwei"
+    }
+   ],
+   "diagram": {
+    "type": "cyl",
+    "banks": [
+     3,
+     3
+    ],
+    "vee": 22,
+    "gap": 300,
+    "cy": 700,
+    "colors": [
+     "blue",
+     "green"
+    ],
+    "label": "V6"
+   },
+   "add": [
+    {
+     "at": "zwei",
+     "part": {
+      "src": "assets/img/turbo_left.png",
+      "x": 468,
+      "y": 600,
+      "w": 150,
+      "h": 300,
+      "from": "top",
+      "rot": -4
+     }
+    },
+    {
+     "at": "Turboladern",
+     "part": {
+      "src": "assets/img/turbo_right.png",
+      "x": 612,
+      "y": 600,
+      "w": 150,
+      "h": 300,
+      "from": "top",
+      "rot": 4
+     }
+    },
+    {
+     "at": "362",
+     "line": {
+      "text": "362 PS",
+      "color": "blue",
+      "size": "xl",
+      "reveal": "pop",
+      "replace": true
+     }
+    }
+   ]
+  },
+  {
+   "at": "Allradantrieb",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/drivetrain_4matic.png",
+    "box": [
+     1000,
+     520
+    ],
+    "cy": 690,
+    "enter": "slideR"
+   },
+   "lines": [
+    {
+     "text": "– Allradantrieb",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine"
+    }
+   ],
+   "add": [
+    {
+     "at": "Karosserie",
+     "hero": {
+      "src": "assets/img/c43_rear.png",
+      "box": [
+       880,
+       520
+      ],
+      "cy": 690,
+      "enter": "zoom"
+     }
+    },
+    {
+     "at": "Karosserie",
+     "line": {
+      "text": "– C63-Karosserie",
+      "color": "green",
+      "size": "m",
+      "reveal": "shine"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Jeder will einen",
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 690
+   },
+   "lines": [
+    {
+     "text": "Jeder will einen",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    }
+   ]
+  },
+  {
+   "at": "Und das wissen",
+   "shot": "close",
+   "lines": [
+    {
+     "text": "Das wissen",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "wissen"
+    },
+    {
+     "text": "die wenigsten",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "meisten"
+    }
+   ],
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 690
+   },
+   "add": [
+    {
+     "at": "nicht",
+     "tag": {
+      "text": "?",
+      "x": 905,
+      "y": 520,
+      "color": "red",
+      "size": 170,
+      "rot": 10
+     }
+    }
+   ]
+  },
+  {
+   "at": "In den ersten",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 690,
+    "enter": "zoom"
+   },
+   "lines": [
+    {
+     "text": "Erste 18 Monate",
+     "color": "green",
+     "size": "l",
+     "reveal": "pop",
+     "at": "18"
+    }
+   ],
+   "add": [
+    {
+     "at": "ersten",
+     "bar": {
+      "color": "green",
+      "dur": 3.4,
+      "y": 330,
+      "w": 720,
+      "ease": "none"
+     }
+    }
+   ]
+  },
+  {
+   "at": "C450 AMG Sport",
+   "hero": {
+    "src": "assets/img/c450_tail.png",
+    "box": [
+     860,
+     470
+    ],
+    "cy": 710,
+    "card": true,
+    "enter": "zoom",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "C450 AMG Sport",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    }
+   ],
+   "add": [
+    {
+     "at": "verkauft",
+     "box": {
+      "img": [
+       0.385,
+       0.39,
+       0.575,
+       0.47
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "at": "Derselbe Motor",
+   "shot": "medium",
+   "lines": [
+    {
+     "text": "Derselbe Motor",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    },
+    {
+     "text": "M276",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "M276"
+    }
+   ],
+   "diagram": {
+    "type": "cyl",
+    "banks": [
+     3,
+     3
+    ],
+    "vee": 22,
+    "gap": 300,
+    "cy": 700,
+    "colors": [
+     "blue",
+     "green"
+    ],
+    "label": "V6"
+   },
+   "add": [
+    {
+     "at": "IHI-Turbolader",
+     "part": {
+      "src": "assets/img/turbo_left.png",
+      "x": 468,
+      "y": 600,
+      "w": 150,
+      "h": 300,
+      "from": "top",
+      "rot": -4
+     }
+    },
+    {
+     "at": "IHI-Turbolader +0.15",
+     "part": {
+      "src": "assets/img/turbo_right.png",
+      "x": 612,
+      "y": 600,
+      "w": 150,
+      "h": 300,
+      "from": "top",
+      "rot": 4
+     }
+    },
+    {
+     "at": "IHI-Turbolader",
+     "line": {
+      "text": "– IHI-Turbos im V",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    },
+    {
+     "at": "im V",
+     "arrow": {
+      "x1": 950,
+      "y1": 470,
+      "x2": 690,
+      "y2": 600,
+      "color": "blue"
+     }
+    }
+   ]
+  },
+  {
+   "at": "dieselben 362",
+   "hero": {
+    "src": "assets/img/turbos_ihi.png",
+    "box": [
+     700,
+     490
+    ],
+    "cy": 695,
+    "enter": "pop"
+   },
+   "lines": [
+    {
+     "text": "362 PS",
+     "color": "blue",
+     "size": "xl",
+     "reveal": "pop",
+     "at": "362"
+    },
+    {
+     "text": "520 Nm",
+     "color": "green",
+     "size": "l",
+     "reveal": "pop",
+     "at": "520"
+    }
+   ]
+  },
+  {
+   "at": "Derselbe 4MATIC",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/drivetrain_4matic.png",
+    "box": [
+     1000,
+     520
+    ],
+    "cy": 690,
+    "enter": "pop",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "4MATIC",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "4MATIC"
+    },
+    {
+     "text": "67 % Hinterachse",
+     "color": "green",
+     "size": "m",
+     "reveal": "pop",
+     "at": "67"
+    }
+   ],
+   "add": [
+    {
+     "at": "Hinterachse",
+     "arrow": {
+      "x1": 1000,
+      "y1": 500,
+      "to": [
+       0.715,
+       0.3
+      ],
+      "color": "green",
+      "label": "67 %"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Dieselben Bremsen",
+   "hero": {
+    "src": "assets/img/wheel_brakes.png",
+    "box": [
+     560,
+     520
+    ],
+    "cy": 690,
+    "enter": "pop",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "– Dieselben Bremsen",
+     "color": "green",
+     "size": "s",
+     "reveal": "shine",
+     "at": "Bremsen"
+    }
+   ],
+   "add": [
+    {
+     "at": "Bremsen",
+     "box": {
+      "img": [
+       0.62,
+       0.38,
+       0.75,
+       0.66
+      ],
+      "until": "Fahrwerk"
+     }
+    },
+    {
+     "at": "Fahrwerk",
+     "hero": {
+      "src": "assets/img/drivetrain_4matic.png",
+      "box": [
+       1000,
+       520
+      ],
+      "cy": 690,
+      "enter": "pop",
+      "push": 1.015
+     }
+    },
+    {
+     "at": "Fahrwerk",
+     "line": {
+      "text": "– Dasselbe Fahrwerk",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    },
+    {
+     "at": "Fahrwerk +0.25",
+     "box": {
+      "img": [
+       0.31,
+       0.44,
+       0.395,
+       0.67
+      ],
+      "until": "Getriebe"
+     }
+    },
+    {
+     "at": "Getriebe",
+     "line": {
+      "text": "– Dasselbe Getriebe",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    },
+    {
+     "at": "Getriebe",
+     "box": {
+      "img": [
+       0.2,
+       0.42,
+       0.335,
+       0.76
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "at": "2016",
+   "hero": {
+    "src": "assets/img/c450_tail.png",
+    "box": [
+     860,
+     470
+    ],
+    "cy": 710,
+    "card": true,
+    "enter": "slideR",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "2016",
+     "color": "green",
+     "size": "xl",
+     "reveal": "pop",
+     "at": "2016"
+    },
+    {
+     "text": "AMG Sport",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "AMG Sport"
+    }
+   ],
+   "add": [
+    {
+     "at": "gestrichen",
+     "strike": {
+      "line": 1
+     }
+    }
+   ]
+  },
+  {
+   "at": "und das Auto in C43",
+   "lines": [
+    {
+     "text": "Umbenannt in C43",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "in C43"
+    }
+   ],
+   "diagram": {
+    "type": "relation",
+    "cy": 690,
+    "size": [
+     400,
+     330
+    ],
+    "bAt": "C43",
+    "a": {
+     "src": "assets/img/c450_tail.png",
+     "card": true,
+     "label": "C450 AMG Sport"
+    },
+    "b": {
+     "src": "assets/img/c43_rear.png",
+     "label": "C43 AMG"
+    }
+   }
+  },
+  {
+   "at": "Das ist der ganze",
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 700,
+    "enter": "zoom",
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "Der ganze Unterschied",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type"
+    },
+    {
+     "text": "Ein Aufkleber",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "pop",
+     "at": "Aufkleber"
+    }
+   ],
+   "add": [
+    {
+     "at": "Aufkleber",
+     "lens": {
+      "fx": 0.77,
+      "fy": 0.43,
+      "x": 880,
+      "y": 600,
+      "r": 150,
+      "zoom": 2.8
+     }
+    }
+   ]
+  },
+  {
+   "at": "Deshalb steht",
+   "hero": {
+    "src": "assets/img/c450_tail.png",
+    "box": [
+     860,
+     470
+    ],
+    "cy": 710,
+    "card": true,
+    "enter": "zoom",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "C450 beim Händler",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "C450"
+    },
+    {
+     "text": "Tausende günstiger",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine",
+     "at": "tausende"
+    }
+   ]
+  },
+  {
+   "at": "nur weil Käufer",
+   "hero": {
+    "src": "assets/img/c450_tail.png",
+    "box": [
+     860,
+     470
+    ],
+    "cy": 710,
+    "card": true,
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "Unbekannter Name",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "Namen"
+    }
+   ],
+   "add": [
+    {
+     "at": "Heckdeckel",
+     "lens": {
+      "fx": 0.48,
+      "fy": 0.43,
+      "x": 860,
+      "y": 470,
+      "r": 150,
+      "zoom": 1.8
+     }
+    }
+   ]
+  },
+  {
+   "at": "Dem Motor ist",
+   "shot": "medium",
+   "hero": {
+    "src": "assets/img/turbos_ihi.png",
+    "box": [
+     700,
+     500
+    ],
+    "cy": 680,
+    "enter": "pop"
+   },
+   "lines": [
+    {
+     "text": "Dem Motor",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    },
+    {
+     "text": "ist das egal",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "ist"
+    }
+   ]
+  },
+  {
+   "at": "Allein mit Software",
+   "hero": {
+    "src": "assets/img/turbos_ihi.png",
+    "box": [
+     700,
+     500
+    ],
+    "cy": 680
+   },
+   "lines": [
+    {
+     "text": "Software",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Software"
+    }
+   ],
+   "add": [
+    {
+     "at": "Software",
+     "part": {
+      "src": "assets/img/ecu.png",
+      "x": 880,
+      "y": 520,
+      "w": 250,
+      "h": 180,
+      "from": "pop",
+      "rot": -6
+     }
+    },
+    {
+     "at": "400",
+     "line": {
+      "text": "400+ PS",
+      "color": "green",
+      "size": "xl",
+      "reveal": "pop",
+      "replace": true
+     }
+    },
+    {
+     "at": "serienmäßigen",
+     "line": {
+      "text": "– Serien-Kraftstoffsystem",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    },
+    {
+     "at": "Einspritzdüsen",
+     "tag": {
+      "text": "Keine Düsen",
+      "x": 200,
+      "y": 800,
+      "color": "red",
+      "size": 44,
+      "rot": -6
+     }
+    },
+    {
+     "at": "Pumpe",
+     "tag": {
+      "text": "Keine Pumpe",
+      "x": 880,
+      "y": 800,
+      "color": "red",
+      "size": 44,
+      "rot": 6
+     }
+    },
+    {
+     "at": "nichts",
+     "tag": {
+      "text": "Nichts!",
+      "x": 540,
+      "y": 890,
+      "color": "red",
+      "size": 70,
+      "rot": -4
+     }
+    }
+   ]
+  },
+  {
+   "at": "Mit Downpipes",
+   "hero": {
+    "src": "assets/img/turbos_ihi.png",
+    "box": [
+     560,
+     380
+    ],
+    "cy": 590
+   },
+   "lines": [
+    {
+     "text": "Downpipes",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Downpipes"
+    },
+    {
+     "text": "+ Ladeluftkühler",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "Ladeluftkühler"
+    }
+   ],
+   "add": [
+    {
+     "at": "Downpipes",
+     "part": {
+      "src": "assets/img/downpipes.png",
+      "x": 540,
+      "y": 835,
+      "w": 300,
+      "h": 230,
+      "from": "bottom"
+     }
+    },
+    {
+     "at": "größeren",
+     "part": {
+      "src": "assets/img/intercooler.png",
+      "x": 865,
+      "y": 585,
+      "w": 360,
+      "h": 210,
+      "from": "right",
+      "rot": -6
+     }
+    },
+    {
+     "at": "430",
+     "line": {
+      "text": "430 PS",
+      "color": "red",
+      "size": "xxl",
+      "reveal": "stamp",
+      "replace": true
+     }
+    }
+   ]
+  },
+  {
+   "at": "Also seien Sie",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/c43_rear.png",
+    "box": [
+     880,
+     520
+    ],
+    "cy": 690,
+    "enter": "zoom"
+   },
+   "lines": [
+    {
+     "text": "Seien Sie ehrlich",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    }
+   ],
+   "diagram": {
+    "type": "grid",
+    "cy": 700,
+    "size": [
+     460,
+     360
+    ],
+    "items": [
+     {
+      "src": "assets/img/c43_rear.png",
+      "label": "C43 AMG",
+      "at": "Zahlen"
+     },
+     {
+      "src": "assets/img/c450_tail.png",
+      "label": "C450 AMG Sport",
+      "card": true,
+      "at": "C450"
+     }
+    ]
+   },
+   "add": [
+    {
+     "at": "Zahlen",
+     "hide": [
+      "#pg21-h0"
+     ]
+    },
+    {
+     "at": "Emblem",
+     "line": {
+      "text": "C43-Emblem",
+      "color": "yellow",
+      "size": "l",
+      "reveal": "type",
+      "replace": true
+     }
+    },
+    {
+     "at": "oder",
+     "line": {
+      "text": "oder C450 + Tuning?",
+      "color": "yellow",
+      "size": "m",
+      "reveal": "type"
+     }
+    },
+    {
+     "at": "mehr",
+     "tag": {
+      "text": "€€€",
+      "x": 290,
+      "y": 455,
+      "color": "green",
+      "size": 96,
+      "rot": -8
+     }
+    },
+    {
+     "at": "tunen",
+     "part": {
+      "src": "assets/img/ecu.png",
+      "x": 930,
+      "y": 560,
+      "w": 170,
+      "h": 125,
+      "from": "pop",
+      "rot": 8
+     }
+    }
+   ]
+  }
+ ]
+}

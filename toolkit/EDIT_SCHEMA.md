@@ -20,7 +20,9 @@
     "sfxPerMin": 19,                          // бюджет плотности SFX
     "sfxVolume": { "whoosh": 0.32 }           // переопределить громкость типа
   },
-  "narrator": { "type": "svg" | "image" | "video" | "none", "src": "..." },
+  // по умолчанию — герой пользователя (assets/narrator/hero_mechanic.json); "svg" — запасной дудл
+  "narrator": { "type": "image" | "svg" | "video" | "none", "src": "...",
+                "face": { "mouth": [x, y, width], "eyes": [[x, y, r], [x, y, r]], "skin": "#f4f4f4", "line": 6 } },
   "narratorShots": { "wide": {"x":0,"y":0,"s":0.78,"r":0} },   // опц. подстройка планов
   "style": { "colors": {"yellow":"#FFDD33"}, "background": "assets/bg/studio-grey.png", "headlineTop": 200, "captionY": 1000 },
   "seed": 1337,
@@ -37,15 +39,23 @@
     { "text": "3.2L V6", "color": "yellow|blue|green|red|crimson|white|orange", "size": "xxl|xl|l|m|s|xs",
       "reveal": "type|shine|pop|stamp|count|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
   ],
-  "hero": { "src": "assets/img/engine.png", "fit": "car|engine|logo|part|tall|full",
-            "enter": "pop|zoom|slideR|slideL|drive|driveR|drop|rise|cut", "cy": 690, "push": 1.035, "pan": 40 },
-  "logo": { "src": "assets/img/logo.png", "at": "..." },          // падает над героем (хук/финал)
+  "hero": { "src": "assets/img/engine.png", "fit": "car|engine|logo|part|tall|full", "box": [880, 520],
+            "enter": "pop|zoom|slideR|slideL|drive|driveR|drop|rise|cut", "cy": 690, "cx": 540,
+            "push": 1.035 | false, "pan": 40,
+            "card": true },                 // фото С фоном: белая рамка + обводка + тень + наклон −1.5°
+  "logo": { "src": "assets/img/logo.png", "at": "...", "until": "..." },   // падает над героем, улетает к until
   "diagram": { "type": "nodes|awd|cyl|slots|vs|grid|relation|flow", ... },  // вместо героя
   "add": [                            // события внутри страницы, по словам
     { "at": "310", "line": { "text": "310 HP", "color": "blue", "size": "xl", "reveal": "pop", "replace": true } },
-    { "at": "intake", "part": { "src": "assets/img/intake.png", "x": 300, "y": 720, "w": 220, "from": "top|left|right|bottom|pop", "label": "COLD AIR", "until": "..." } },
-    { "at": "doors", "box": { "x": 330, "y": 620, "w": 420, "h": 200, "color": "yellow" } },
+    { "at": "intake", "part": { "src": "assets/img/intake.png", "x": 300, "y": 720, "w": 220, "h": 160, "rot": -6,
+                                "from": "top|left|right|bottom|pop", "label": "COLD AIR", "until": "..." } },
+    { "at": "doors", "box": { "x": 330, "y": 620, "w": 420, "h": 200, "color": "yellow", "until": "..." } },
+    { "at": "badge", "box": { "img": [0.72, 0.40, 0.82, 0.46] } },          // рамка по долям КАРТИНКИ героя
     { "at": "supercharger", "arrow": { "x1": 860, "y1": 470, "x2": 640, "y2": 600, "color": "blue", "label": "EATON" } },
+    { "at": "rear axle", "arrow": { "x1": 1000, "y1": 500, "to": [0.715, 0.30], "label": "67 %" } }, // наконечник на точке картинки
+    { "at": "Aufkleber", "lens": { "fx": 0.77, "fy": 0.43, "x": 880, "y": 600, "r": 150, "zoom": 2.8 } }, // лупа на деталь
+    { "at": "keine Pumpe", "tag": { "text": "Keine Pumpe", "x": 880, "y": 800, "color": "red", "size": 44, "rot": 6 } },
+    { "at": "gestrichen", "strike": { "line": 1, "color": "red" } },        // зачеркнуть строку заголовка №1
     { "at": "zero", "bar": { "color": "green", "dur": 5.2 } },
     { "at": "sound", "wave": { "y": 380, "until": "weighs" } },
     { "at": "...", "hero": { "src": "...", "enter": "slideR" } },     // смена героя внутри страницы
@@ -59,15 +69,19 @@
 - `replace: true` у строки — убирает все прежние строки (например, штамп итога вместо заголовка).
 - Если герой страницы тот же файл, что и на предыдущей, и `enter` не задан — он не переанимируется (непрерывность).
 - Звуки ставятся автоматически по типу входа (таблица в Bible §7) и проходят бюджет; `"sfx": "none"` отключает.
+- Схема страницы (`diagram`) рисуется ПОД элементами `add` — детали, теги и стрелки всегда поверх неё.
+- Аннотации с `img`/`to`/`lens` привязываются к герою, который на экране в этот момент (последняя смена героя ≤ `at`).
+  Координаты — доли картинки (0..1), поэтому не зависят от размера и положения героя. Для точной рамки
+  на детали героя ставьте `"push": false` (без медленного наезда).
 
 ## Схемы
 | `type` | Поля |
 |---|---|
 | `nodes` | `rows: [["C1","1","3","5"],["C2","2","4","6"]]`, `steps: [{at,row,color},{at,select:[0,1]},{at,reset:0}]`, `cy`, `gapX`, `gapY`, `r` |
 | `awd` | `front`, `rear`, `label`, `frontLabel`, `rearLabel`, `splitAt` |
-| `cyl` | `banks: [3,3]`, `colors: ["blue","green"]`, `stagger`, `block` |
+| `cyl` | `banks: [3,3]`, `colors: ["blue","green"]`, `stagger`, `block`, `gap` (px между рядами), `vee` (° развала — V-двигатель спереди), `label` |
 | `slots` | `count`, `labels`, `steps: [{at,idx,color}]`, `y` |
 | `vs` | `cols: [{title,sub,value,color,subColor,valueColor,img,valueAt}]` |
-| `grid` | `items: [{src,label,color,at}]` (2–4) |
-| `relation` | `a: {src}`, `b: {src}`, `bAt`, `color` |
+| `grid` | `items: [{src,label,color,at,card,labelSize}]` (2–4), `size: [w,h]` ячейки |
+| `relation` | `a: {src,label,card}`, `b: {src,label,card}`, `bAt`, `color`, `size: [w,h]` |
 | `flow` | `src` (деталь в центре) |
