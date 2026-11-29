@@ -196,7 +196,8 @@ pagesIn.forEach((p, pi) => {
     const fs = fitSize(ln.text, size);
     const id = `${pid}-l${idx}`;
     const color = C[ln.color || (idx === 0 ? "yellow" : "yellow")] || ln.color;
-    const reveal = ln.reveal || (idx === 0 ? "type" : "shine");
+    let reveal = ln.reveal || (idx === 0 ? "type" : "shine");
+    if (reveal === "roll") reveal = "pop"; // the number wheel was removed at the user's request
     const top = ln.y ?? y;
     y = top + fs * 1.08;
     const txt = esc(ln.text.toUpperCase());
@@ -206,13 +207,6 @@ pagesIn.forEach((p, pi) => {
       html = textSpan(id, chars + `<span class="cur" id="${id}-cur">|</span>`, color, fs);
     } else if (reveal === "shine") {
       html = textSpan(id, txt + `<span class="shine" id="${id}-sh" aria-hidden="true">${txt}</span>`, color, fs, "rel");
-    } else if (reveal === "roll") {
-      // slot-machine digits: every digit is a window over a 0-9 x3 strip (cells 1.25 em tall so strokes never bleed)
-      const cell = r3(fs * 1.25); let di = 0;
-      const parts = [...ln.text.toUpperCase()].map((ch) => /\d/.test(ch)
-        ? `<span class="dig" style="height:${cell}px"><span class="col" id="${id}-d${di++}">${Array.from({ length: 30 }, (_, k) => `<span style="height:${cell}px;line-height:${cell}px">${k % 10}</span>`).join("")}</span></span>`
-        : (ch === " " ? "&nbsp;" : esc(ch)));
-      html = textSpan(id, parts.join(""), color, fs, "roll");
     } else html = textSpan(id, txt, color, fs);
     inner.push(`<div class="line" id="${id}-w" style="top:${Math.round(top)}px" data-layout-allow-safe-zone>${html}</div>`);
     const lt = L(tAbs);
@@ -236,15 +230,6 @@ pagesIn.forEach((p, pi) => {
       if (ln.shake !== false) shake(`#${pid}-cam`, r3(t0 + lt + 0.17), 0.2, 18, 1.4); // headline slam: the frame takes the hit
     } else if (reveal === "pop") {
       stageJS.push(`tl.fromTo("#${id}-w",{opacity:0,scale:0.4},{opacity:1,scale:1,duration:0.24,ease:"back.out(2.2)"},${r3(t0 + lt)});`);
-      cue(ln.sfx ?? "pop", tAbs);
-    } else if (reveal === "roll") {
-      const cell = r3(fs * 1.25);
-      const to = (ln.text.match(/\d/g) || []); const fromD = String(ln.from ?? "").match(/\d/g) || [];
-      stageJS.push(`tl.fromTo("#${id}-w",{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.16,ease:"back.out(2)"},${r3(t0 + lt)});`);
-      to.forEach((d, k) => {
-        const f = +(fromD[fromD.length - to.length + k] ?? 0), end = 20 + +d; // always at least one full turn
-        stageJS.push(`tl.fromTo("#${id}-d${k}",{y:${r3(-f * cell)}},{y:${r3(-end * cell)},duration:${r3(0.55 + 0.12 * (to.length - 1 - k))},ease:"power3.out"},${r3(t0 + lt + 0.05)});`);
-      });
       cue(ln.sfx ?? "pop", tAbs);
     } else if (reveal === "count") {
       const m = ln.text.match(/^([^\d]*)([\d,.]+)(.*)$/);
@@ -807,7 +792,6 @@ const stageCss = `.page{position:absolute;inset:0}.cam{position:absolute;inset:0
 .wheel{position:absolute;border-radius:50%;background-repeat:no-repeat}
 .sweep{position:absolute;overflow:hidden;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;pointer-events:none}
 .sweep i{position:absolute;top:-20%;left:0;width:28%;height:140%;background:linear-gradient(100deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.85) 50%,rgba(255,255,255,0) 100%);display:block}
-.t.roll{display:inline-flex;align-items:center}.dig{display:inline-block;overflow:hidden;vertical-align:middle}.dig .col{display:block}.dig .col span{display:block;text-align:center}
 .line{position:absolute;left:0;width:${W}px;text-align:center;opacity:0}
 .line .t.rel{position:relative}
 .ch{display:none}.cur{opacity:0;margin-left:0.04em}

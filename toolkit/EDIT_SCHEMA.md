@@ -42,7 +42,7 @@
   "shot": "intro|wide|medium|close|hidden",   // план рассказчика с этого момента
   "lines": [                          // стек заголовков сверху
     { "text": "3.2L V6", "color": "yellow|blue|green|red|crimson|white|orange", "size": "xxl|xl|l|m|s|xs",
-      "reveal": "type|shine|pop|stamp|count|roll|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
+      "reveal": "type|shine|pop|stamp|count|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
   ],
   "hero": { "src": "assets/img/engine.png", "fit": "car|engine|logo|part|tall|full", "box": [880, 520],
             "enter": "pop|zoom|slideR|slideL|drive|driveR|drop|rise|cut", "cy": 690, "cx": 540,
@@ -70,7 +70,6 @@
     { "at": "keine Pumpe", "tag": { "text": "Keine Pumpe", "x": 880, "y": 800, "color": "red", "size": 44, "rot": 6 } },
     { "at": "gestrichen", "strike": { "line": 1, "color": "red" } },        // зачеркнуть строку заголовка №1
     { "at": "Boom", "shake": { "dur": 0.24, "amp": 16, "rot": 1.2 } },       // тряска кадра (у stamp — автоматически)
-    { "at": "430", "line": { "text": "430 PS", "reveal": "roll", "from": "362", "color": "blue", "size": "xl" } }, // барабан цифр
     { "at": "zero", "bar": { "color": "green", "dur": 5.2 } },
     { "at": "sound", "wave": { "y": 380, "until": "weighs" } },
     { "at": "...", "hero": { "src": "...", "enter": "slideR" } },     // смена героя внутри страницы
