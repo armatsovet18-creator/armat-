@@ -5,8 +5,8 @@ src, out = sys.argv[1], sys.argv[2]
 FULL = np.asarray(Image.open(src).convert('RGB')).astype(np.float32)
 CARS = {
   # name: crop box, approx wheels (rear, front), approx r, ground-cut offset below wheel centre
-  'etron': dict(box=(60, 55, 720, 312), wheels=[(211, 247), (597, 247)], r=55, cut=20),
-  'q3':    dict(box=(780, 55, 1475, 312), wheels=[(917, 250), (1333, 250)], r=55, cut=20),
+  'q3': dict(box=(60, 55, 720, 312), wheels=[(211, 247), (597, 247)], r=55, cut=20),
+  'etron': dict(box=(780, 55, 1475, 312), wheels=[(917, 250), (1333, 250)], r=55, cut=20),
   'rs4':   dict(box=(50, 395, 750, 645), wheels=[(210, 580), (614, 580)], r=54, cut=18),
   's4':    dict(box=(770, 395, 1475, 645), wheels=[(922, 580), (1330, 580)], r=54, cut=18),
   'a3':    dict(box=(425, 705, 1100, 958), wheels=[(553, 897), (958, 897)], r=50, cut=12,

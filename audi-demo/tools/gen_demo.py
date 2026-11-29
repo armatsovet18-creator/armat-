@@ -1,7 +1,7 @@
 import json, sys
 proj = sys.argv[1]
 M = json.load(open(f'{proj}/assets/car/cars.json'))
-LEN = {'a3': 4.34, 'q3': 4.48, 'etron': 4.90, 'rs4': 4.78, 's4': 4.76}
+LEN = {'a3': 4.34, 'q3': 4.48, 'etron': 4.70, 'rs4': 4.78, 's4': 4.76}
 PXM, GROUND, STAGE_W = 196, 440, 1080
 # layer id, car, body variant, dark rims
 LAYERS = [('a3', 'a3', 'silver', False), ('s3', 'a3', 'yellow', True), ('rs3', 'a3', 'green', True),
