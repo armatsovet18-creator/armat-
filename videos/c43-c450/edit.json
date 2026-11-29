@@ -4,7 +4,14 @@
  "audio": {
   "voiceover": "assets/voiceover.mp3",
   "sfxDir": "assets/sfx",
-  "sfxPerMin": 19
+  "sfxPerMin": 19,
+  "sfxVolume": {
+   "whoosh": 0.32,
+   "swish": 0.22,
+   "pop": 0.38,
+   "click": 0.25,
+   "impact": 0.35
+  }
  },
  "narrator": {
   "type": "image",

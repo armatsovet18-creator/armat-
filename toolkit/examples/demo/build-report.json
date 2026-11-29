@@ -7,6 +7,10 @@
   "avgPage": 4.236,
   "cues": [
     {
+      "t": 0,
+      "kind": "pop"
+    },
+    {
       "t": 3.22,
       "kind": "whoosh"
     },
@@ -45,10 +49,6 @@
     {
       "t": 29.325,
       "kind": "impact"
-    },
-    {
-      "t": 31,
-      "kind": "pop"
     }
   ]
 }

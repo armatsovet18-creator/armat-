@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Audio facts the generator needs, as JSON on stdout.
 
-  analyze_audio.py vo <voiceover>            -> {"duration", "fps", "env": [dB per 1/fps s]}
+  analyze_audio.py vo <voiceover>            -> {"duration", "fps", "speech_db", "env": [dB per 1/fps s]}
   analyze_audio.py peaks <file> [<file>...]  -> {"<file>": {"duration", "peak"}}  (seconds from file start)
   analyze_audio.py pauses <voiceover>        -> {"pauses": [[start, end], ...]}  (>=120 ms of silence)
 
@@ -29,7 +29,12 @@ def cmd_vo(path, fps=15):
     x = load(path)
     hop = SR // fps
     e = env_db(x, hop)
-    print(json.dumps({"duration": round(len(x) / SR, 3), "fps": fps, "env": [round(float(v), 1) for v in e]}))
+    # typical speech level: 75th percentile of 400 ms RMS windows (hop 200 ms) -- the reference the SFX are levelled to
+    w, h = int(0.4 * SR), int(0.2 * SR)
+    wins = [20 * np.log10(np.sqrt((x[i:i + w] ** 2).mean()) + 1e-9) for i in range(0, max(1, len(x) - w), h)]
+    speech = float(np.percentile(wins, 75)) if wins else -20.0
+    print(json.dumps({"duration": round(len(x) / SR, 3), "fps": fps, "speech_db": round(speech, 1),
+                      "env": [round(float(v), 1) for v in e]}))
 
 
 def cmd_peaks(paths):

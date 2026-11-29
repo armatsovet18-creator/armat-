@@ -67,33 +67,60 @@ const vo = JSON.parse(execFileSync("python3", [PY, "vo", voPath, "15"], { maxBuf
 const DUR = r3(edit.duration ?? vo.duration); // the full voiceover, never cut
 if ((words.at(-1)?.end ?? 0) > DUR + 0.05) console.warn(`words end at ${words.at(-1).end}s, after the voiceover (${DUR}s)`);
 
-// SFX library: user files first (classified by name), else the generated kit
+// SFX library, in order of preference:
+//   1) this video's own sounds (assets/sfx or edit.audio.sfxDir), 2) the shared sound-design library
+//   toolkit/library/sfx (the user's packs, imported once with classify_sfx.py import), 3) the generated kit.
+// Every file is classified by name (EN/RU/DE) or by its sound, and gets its own volume so that its hit
+// lands at a fixed level under the voice (TARGET, dB vs the voice's typical speech level).
+const KINDS = ["whoosh", "swish", "pop", "click", "type", "impact", "ding", "riser", "shift", "engine"];
+const CLS = path.join(HERE, "scripts", "classify_sfx.py");
+const classify = (paths) => paths.length ? JSON.parse(execFileSync("python3", [CLS, "classify", ...paths], { maxBuffer: 1 << 26 }).toString()) : [];
 function sfxLibrary() {
-  const lib = { whoosh: [], swish: [], pop: [], click: [], impact: [], type: [], ding: [], riser: [] };
-  const rules = [
-    [/whoosh|swoosh|woosh|transition|swipe/i, "whoosh"], [/swish|shine|sparkle|glint/i, "swish"],
-    [/pop|bubble|boop|blop/i, "pop"], [/click|tick|tap/i, "click"], [/type|typing|keyboard|key/i, "type"],
-    [/impact|hit|boom|punch|slam|thud|bass/i, "impact"], [/ding|bell|chime|cash|coin/i, "ding"], [/riser|rise|build/i, "riser"],
-  ];
-  const dirs = [edit.audio.sfxDir].filter(Boolean).map((d) => path.join(DIR, d));
-  for (const d of dirs) if (fs.existsSync(d))
-    for (const f of fs.readdirSync(d).sort()) if (/\.(wav|mp3|m4a|aac|ogg|flac)$/i.test(f)) {
-      const hit = rules.find(([re]) => re.test(f));
-      if (hit) lib[hit[1]].push(path.join(path.relative(DIR, d), f));
+  const lib = Object.fromEntries(KINDS.map((k) => [k, []]));
+  const info = {}; // rel path -> {kind, peak, duration, peak_rms_db}
+  const add = (rel, r) => { if (KINDS.includes(r.kind) && !lib[r.kind].includes(rel)) { lib[r.kind].push(rel); info[rel] = r; } };
+  // 1) the video's own sounds
+  const own = path.join(DIR, edit.audio.sfxDir || "assets/sfx");
+  if (fs.existsSync(own)) for (const r of classify([own])) if (r.kind) add(path.relative(DIR, r.file), r);
+  // 2) the shared library: top up every kind to 4 takes, a seeded pick so each video sounds a little different
+  const libRoot = path.join(HERE, "library", "sfx"), idx = path.join(libRoot, "index.json");
+  if (fs.existsSync(idx) && edit.audio.library !== false) {
+    const entries = JSON.parse(fs.readFileSync(idx, "utf8"));
+    for (const k of KINDS) {
+      const pool = entries.filter((e) => e.kind === k).sort((x, y) => x.path.localeCompare(y.path));
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      for (const e of pool.slice(0, Math.max(0, 4 - lib[k].length))) {
+        const rel = path.join("assets", "sfx-lib", e.path);
+        fs.mkdirSync(path.dirname(path.join(DIR, rel)), { recursive: true });
+        fs.copyFileSync(path.join(libRoot, e.path), path.join(DIR, rel)); // media must live inside the project
+        add(rel, e);
+      }
     }
+  }
+  // 3) the generated kit for whatever is still missing
   const kit = "assets/sfx-kit";
-  const fill = (k, files) => { if (!lib[k].length && fs.existsSync(path.join(DIR, kit))) lib[k] = files.map((f) => `${kit}/${f}`); };
-  fill("whoosh", ["whoosh_1.wav", "whoosh_2.wav", "whoosh_3.wav"]); fill("swish", ["swish_1.wav", "swish_2.wav"]);
-  fill("pop", ["pop_1.wav", "pop_2.wav", "pop_3.wav"]); fill("click", ["click_1.wav", "click_2.wav"]);
-  fill("impact", ["impact_1.wav", "impact_2.wav"]);
-  if (!lib.swish.length) lib.swish = lib.whoosh; if (!lib.type.length) lib.type = lib.click;
-  return lib;
+  if (fs.existsSync(path.join(DIR, kit))) {
+    const need = KINDS.filter((k) => !lib[k].length && ["whoosh", "swish", "pop", "click", "impact"].includes(k));
+    const files = fs.readdirSync(path.join(DIR, kit)).filter((f) => need.includes(f.replace(/_\d+\.wav$/, ""))).sort();
+    for (const r of classify(files.map((f) => path.join(DIR, kit, f)))) add(path.relative(DIR, r.file), { ...r, kind: path.basename(r.file).replace(/_\d+\.wav$/, "") });
+  }
+  if (!lib.swish.length) lib.swish = lib.whoosh;
+  if (!lib.type.length) lib.type = lib.click;
+  if (!lib.shift.length) lib.shift = lib.whoosh;
+  return { lib, info };
 }
-const LIB = sfxLibrary();
+const { lib: LIB, info: SFXINFO } = sfxLibrary();
+// timing: the exact peak (5 ms) and the full file length; the classifier's numbers are for kind and level only
 const allSfx = [...new Set(Object.values(LIB).flat())];
 const PEAKS = allSfx.length ? JSON.parse(execFileSync("python3", [PY, "peaks", ...allSfx.map((f) => path.join(DIR, f))]).toString()) : {};
-const peakOf = (f) => PEAKS[path.join(DIR, f)] || { peak: 0, duration: 0.5 };
-const SFXVOL = { whoosh: 0.32, swish: 0.22, pop: 0.38, click: 0.25, impact: 0.35, type: 0.12, ding: 0.3, riser: 0.3, ...(edit.audio.sfxVolume || {}) };
+const peakOf = (f) => ({ peak_rms_db: SFXINFO[f]?.peak_rms_db ?? -20, ...(PEAKS[path.join(DIR, f)] || { peak: 0, duration: 0.5 }) });
+// where each kind's hit sits relative to the voice's typical level (measured on the C43 mix)
+const TARGET = { whoosh: -9, swish: -12, pop: -7.5, click: -11, type: -15, impact: 1, ding: -6, riser: -7, shift: -6, engine: -5, ...(edit.audio.sfxTarget || {}) };
+const volumeOf = (f, kind) => {
+  if (edit.audio.sfxVolume?.[kind] !== undefined) return edit.audio.sfxVolume[kind]; // explicit override
+  const v = Math.pow(10, (vo.speech_db + TARGET[kind] + (edit.audio.sfxGain ?? 0) - peakOf(f).peak_rms_db) / 20);
+  return r3(Math.min(2.5, Math.max(0.02, v)));
+};
 const sfxCues = []; // {t, kind}
 const rot = {};
 function cue(kind, t, force = false) {
@@ -712,6 +739,10 @@ fs.writeFileSync(path.join(DIR, "compositions/narrator.html"), sceneFile("narrat
 // audio
 const audioTags = [];
 audioTags.push(`<audio id="vo" class="clip" data-start="0" data-duration="${DUR}" data-track-index="10" data-volume="${edit.audio.voVolume ?? 1}" src="${esc(edit.audio.voiceover)}"></audio>`);
+if (!edit.audio.music && edit.audio.music !== false) {
+  const m = fs.existsSync(path.join(DIR, "assets")) && fs.readdirSync(path.join(DIR, "assets")).find((f) => /^music\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f));
+  if (m) edit.audio.music = `assets/${m}`;
+}
 if (edit.audio.music) {
   const mv = edit.audio.musicVolume ?? 0.1;
   audioTags.push(`<audio id="music" class="clip" data-start="0" data-duration="${DUR}" data-track-index="11" data-volume="${mv}" data-fade-in="0.3" data-fade-out="1.2" data-media-start="${edit.audio.musicStart ?? 0}" src="${esc(edit.audio.music)}"></audio>`);
@@ -719,7 +750,7 @@ if (edit.audio.music) {
 // budget: refs carry 14-21 effects a minute, spread evenly (an effect every ~3 s, never a pile-up).
 // 1) impacts always; 2) scene-level whooshes up to 60 % of the budget; 3) the rest of the budget goes,
 // one by one, into the currently longest silent gap (best-priority cue nearest the gap's middle).
-const PRIO = { impact: 6, riser: 5, whoosh: 4, ding: 4, pop: 3, swish: 2, click: 1, type: 0 };
+const PRIO = { impact: 6, riser: 5, whoosh: 4, shift: 4, ding: 4, engine: 3, pop: 3, swish: 2, click: 1, type: 0 };
 const budget = Math.round((edit.audio.sfxPerMin ?? 19) * DUR / 60);
 const kept = [];
 const spaced = (c) => !kept.some((k) => Math.abs(k.t - c.t) < 0.9);
@@ -740,11 +771,14 @@ while (kept.length < budget) {
   if (cand.length) kept.push(cand[0]); else blocked.add(`${x}|${y}`);
 }
 sfxCues.length = 0; sfxCues.push(...kept);
+const firstImpact = sfxCues.filter((c) => c.kind === "impact").sort((a, b) => a.t - b.t)[0];
+const riserFile = LIB.riser.find((f) => !f.includes("sfx-kit"));
+if (firstImpact && riserFile && edit.audio.riser !== false) sfxCues.push({ t: firstImpact.t, kind: "riser" }); // its peak lands on the hit
 sfxCues.sort((a, b) => a.t - b.t).forEach((c, k) => {
   const list = LIB[c.kind]; rot[c.kind] = ((rot[c.kind] ?? -1) + 1) % list.length; const f = list[rot[c.kind]];
   const pk = peakOf(f);
   const st = r3(Math.max(0, c.t + 1 / FPS - pk.peak)); // peak lands one frame after the picture
-  audioTags.push(`<audio id="sfx${k}" class="clip" data-start="${st}" data-duration="${r3(Math.min(pk.duration, DUR - st))}" data-track-index="${12 + (k % 2)}" data-volume="${SFXVOL[c.kind]}" src="${esc(f)}"></audio>`);
+  audioTags.push(`<audio id="sfx${k}" class="clip" data-start="${st}" data-duration="${r3(Math.min(pk.duration, DUR - st))}" data-track-index="${12 + (k % 2)}" data-volume="${volumeOf(f, c.kind)}" src="${esc(f)}"></audio>`);
 });
 
 const vars = [

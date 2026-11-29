@@ -7,7 +7,9 @@ toolkit/
   build.mjs              edit.json + words.json  →  index.html + compositions/{stage,captions,narrator}.html
   EDIT_SCHEMA.md         формат монтажного плана
   scripts/
-    new-video.sh         раскладывает материалы пользователя в videos/<slug>/
+    new-video.sh         раскладывает материалы пользователя в videos/<slug>/ (через ingest.py)
+    ingest.py            zip/папки/файлы → озвучка, музыка, фото, текст, звуки по типам; латинские имена
+    classify_sfx.py      тип звука по имени (RU/EN/DE) или по звуку; import — пополнить общую библиотеку
     make_words.sh        тайминги слов: Whisper + исправление по сценарию, иначе офлайн-выравнивание (DTW)
     words.py             fix (Whisper + сценарий) / dtw (espeak-ng + DTW + паузы, ±0.02–0.1 с) / align (запас, ±0.15 с)
     analyze_audio.py     огибающая голоса (рот), пики SFX, паузы
@@ -16,6 +18,7 @@ toolkit/
     qa.sh                проверка готового MP4 + контакт-лист
   template/assets/       шрифты, фон, рассказчик: герой пользователя hero_mechanic.png/.json (по умолчанию)
                          и запасной narrator.svg, sfx-kit
+  library/sfx/           общая библиотека звуков пользователя (см. library/README.md)
   examples/demo/         smoke-тест всего конвейера (плейсхолдеры, синтетический голос)
 ```
 
@@ -23,7 +26,8 @@ toolkit/
 
 ```bash
 H="node .claude/skills/hyperframes/scripts/plugin-cli.mjs"
-toolkit/scripts/new-video.sh my-car /path/to/materials        # 1. разложить материалы
+python3 toolkit/scripts/classify_sfx.py import /path/pack.zip  # 0. (один раз) саунд-дизайн → общая библиотека
+toolkit/scripts/new-video.sh my-car /path/to/materials ...     # 1. разложить материалы (файлы, папки, zip)
 toolkit/scripts/make_words.sh videos/my-car en                 # 2. тайминги слов (de / ru / … — язык озвучки)
 # 3. вырезать фон у фото:  (cd videos/my-car && $H remove-background assets/img/car.jpg ...)
 # 4. Claude пишет videos/my-car/edit.json по Bible §11 (раскадровка по фразам)
