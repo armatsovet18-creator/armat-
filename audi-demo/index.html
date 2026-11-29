@@ -6,187 +6,163 @@
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
       :root {
-        --paper: #eceef1;
-        --grid: #d9dee4;
-        --ink: #141414;
-        --scan: #3cc8ff;
-        --yellow: #ffd21f;
-        --red: #e0262c;
-        --font-display: "Archivo Black", sans-serif;
-        --font-mono: "Space Mono", monospace;
+        --paper: #eceef1; --grid: #d9dee4; --ink: #141414; --scan: #3cc8ff;
+        --yellow: #ffd21f; --red: #e0262c; --green: #3fb24a; --blue: #2f7fe0;
+        --font-display: "Archivo Black", sans-serif; --font-mono: "Space Mono", monospace;
       }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body {
-        width: 1080px; height: 1920px; overflow: hidden;
-        background: var(--paper);
-      }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--paper); }
       #root {
-        position: relative; width: 100%; height: 100%;
+        position: relative; width: 100%; height: 100%; overflow: hidden; font-family: var(--font-display);
         background:
           radial-gradient(ellipse at 50% 45%, rgba(255,255,255,0.55), rgba(0,0,0,0.10) 95%),
           linear-gradient(var(--grid) 2px, transparent 2px) 0 0 / 54px 54px,
           linear-gradient(90deg, var(--grid) 2px, transparent 2px) 0 0 / 54px 54px,
           var(--paper);
-        font-family: var(--font-display);
-        overflow: hidden;
       }
       #header {
-        position: absolute; left: 150px; right: 150px; top: 300px;
-        display: flex; justify-content: space-between;
-        font-family: var(--font-mono); font-size: 30px; font-weight: 700;
-        color: #2a2a2a; letter-spacing: 0.04em;
+        position: absolute; left: 150px; right: 150px; top: 300px; display: flex; justify-content: space-between;
+        font-family: var(--font-mono); font-size: 30px; font-weight: 700; color: #2a2a2a; letter-spacing: 0.04em;
       }
-      /* Badges */
       .badge {
-        position: absolute; top: 380px; left: 50%;
-        display: flex; gap: 8px; padding: 9px;
-        background: #1b1c1f; border-radius: 18px;
+        position: absolute; top: 380px; left: 50%; display: flex; padding: 9px;
+        background: #1b1c1f; border-radius: 18px; transform: translateX(-50%);
         box-shadow: 0 6px 0 rgba(0,0,0,0.18), 0 0 0 4px #f6f6f6, 0 0 0 8px #1b1c1f;
-        transform: translateX(-50%);
       }
       .badge .in { display: flex; gap: 8px; transform-origin: 50% 50%; }
       .tile {
         min-width: 96px; height: 96px; padding: 0 20px; border-radius: 12px;
         display: flex; align-items: center; justify-content: center;
-        font-family: var(--font-display); font-size: 70px; line-height: 1;
-        color: #f2f2f2; background: #34363b;
-        -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill;
-        box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25);
+        font-family: var(--font-display); font-size: 70px; line-height: 1; color: #f2f2f2; background: #34363b;
+        -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25);
       }
       .tile.y { background: var(--yellow); color: #fff; }
       .tile.r { background: var(--red); color: #fff; }
-      /* Car */
-      #carWrap { position: absolute; left: 90px; top: 590px; width: 900px; height: 470px; }
+      .tile.g { background: var(--green); color: #fff; }
+      .tile.b { background: var(--blue); color: #fff; font-size: 62px; }
+      #stage { position: absolute; left: 0; top: 560px; width: 1080px; height: 520px; }
       #carMove { position: absolute; inset: 0; }
-      #carBob { position: absolute; inset: 0; transform-origin: 50% 85%; }
-      .carLayer { position: absolute; left: 0; top: 120px; width: 900px; height: 296px; }
-      .carLayer .body { position: absolute; left: 0; top: 0; width: 900px; height: 296px; }
-      /* photo is 1165x383 -> scale 0.7725; wheel 160px -> 123.6px, centres (190.8,220.2) and (734.6,220.2) */
-      .carLayer .wheel { position: absolute; top: 158.4px; width: 123.6px; height: 123.6px; }
-      .carLayer .wheel.rear { left: 129px; }
-      .carLayer .wheel.front { left: 672.8px; }
-      #carB, #carC { clip-path: inset(0% 100% 0% 0%); }
+      #carBob { position: absolute; inset: 0; transform-origin: 50% 82%; }
+      .clipLayer { position: absolute; inset: 0; }
+      .carLayer { position: absolute; }
+      .carLayer .body { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+      .carLayer .wheel { position: absolute; }
       #shadow {
-        position: absolute; left: 70px; top: 392px; width: 780px; height: 46px;
-        border-radius: 50%;
+        position: absolute; left: 110px; top: 405px; width: 860px; height: 50px; border-radius: 50%;
         background: radial-gradient(ellipse at center, rgba(0,0,0,0.30), rgba(0,0,0,0) 70%);
       }
       #scan {
-        position: absolute; left: -10px; top: 90px; width: 10px; height: 350px;
-        background: var(--scan); border-radius: 6px; opacity: 0;
+        position: absolute; left: -5px; top: 70px; width: 10px; height: 400px; border-radius: 6px; opacity: 0;
+        background: var(--scan);
         box-shadow: 0 0 18px 6px rgba(60,200,255,0.65), 0 0 50px 12px rgba(60,200,255,0.35);
       }
       .streak {
-        position: absolute; height: 6px; border-radius: 3px;
+        position: absolute; height: 6px; border-radius: 3px; opacity: 0; transform-origin: 100% 50%;
         background: linear-gradient(90deg, rgba(40,40,40,0), rgba(40,40,40,0.55));
-        transform-origin: 100% 50%; opacity: 0;
       }
-      /* Words */
       .word {
         position: absolute; left: 0; right: 0; top: 1090px; text-align: center;
-        font-family: var(--font-display); font-size: 132px; line-height: 1;
-        letter-spacing: 0.01em;
-        -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill;
-        text-shadow: 0 8px 0 rgba(0,0,0,0.20);
+        font-family: var(--font-display); font-size: 120px; line-height: 1; letter-spacing: 0.01em;
+        -webkit-text-stroke: 14px var(--ink); paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,0.20);
       }
       .word .in { display: inline-block; transform-origin: 50% 60%; }
-      .word.y { color: var(--yellow); }
-      .word.w { color: #fff; }
+      .word.y { color: var(--yellow); } .word.g { color: #5fd66a; } .word.b { color: #4fa3ff; }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="7" data-width="1080" data-height="1920">
-
-
-      <div id="header" class="clip" data-start="0" data-duration="7" data-track-index="0">
-        <span data-var-text="series">AUTO-CODES · #1</span><span>AUDI</span>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8.5" data-width="1080" data-height="1920">
+      <div id="header" class="clip" data-start="0" data-duration="8.5" data-track-index="0">
+        <span>AUTO-CODES · #1</span><span>AUDI</span>
       </div>
-
-      <!-- Badges -->
-      <div id="b1" class="badge clip" data-start="0" data-duration="2.7" data-track-index="1"><div class="in"><span class="tile y">A</span><span class="tile">4</span></div></div>
-      <div id="b2" class="badge clip" data-start="2.7" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">S</span><span class="tile">4</span></div></div>
-      <div id="b3" class="badge clip" data-start="4" data-duration="3" data-track-index="1"><div class="in"><span class="tile r">RS</span><span class="tile">4</span></div></div>
-
-      <!-- Car -->
-      <div id="carWrap" class="clip" data-start="0" data-duration="7" data-track-index="2" data-layout-allow-overflow>
+      <div id="b-a3" class="badge clip" data-start="0" data-duration="1.8" data-track-index="1"><div class="in"><span class="tile y">A</span><span class="tile">3</span></div></div>
+      <div id="b-s3" class="badge clip" data-start="1.8" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">S</span><span class="tile">3</span></div></div>
+      <div id="b-rs3" class="badge clip" data-start="3.1" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile r">RS</span><span class="tile">3</span></div></div>
+      <div id="b-q3" class="badge clip" data-start="4.4" data-duration="1.3" data-track-index="1"><div class="in"><span class="tile">Q</span><span class="tile g">3</span></div></div>
+      <div id="b-etron" class="badge clip" data-start="5.7" data-duration="2.8" data-track-index="1"><div class="in"><span class="tile b">e-tron</span></div></div>
+      <div id="stage" class="clip" data-start="0" data-duration="8.5" data-track-index="2" data-layout-allow-overflow data-layout-allow-overlap>
         <div id="carMove">
-          <div class="streak" id="s1" style="left:-420px; top:230px; width:380px"></div>
-          <div class="streak" id="s2" style="left:-300px; top:290px; width:260px"></div>
-          <div class="streak" id="s3" style="left:-480px; top:360px; width:430px"></div>
-          <div class="streak" id="s4" style="left:-260px; top:180px; width:200px"></div>
+          <div class="streak" style="left:-300px; top:250px; width:380px"></div>
+          <div class="streak" style="left:-200px; top:310px; width:260px"></div>
+          <div class="streak" style="left:-360px; top:370px; width:430px"></div>
+          <div class="streak" style="left:-160px; top:190px; width:200px"></div>
           <div id="shadow"></div>
           <div id="carBob">
-            <div class="carLayer" id="carA">
-              <img class="body" src="assets/car/body-silver.png" alt="" />
-              <img class="wheel spin rear" src="assets/car/wheel-rear.png" alt="" />
-              <img class="wheel spin front" src="assets/car/wheel-front.png" alt="" />
-            </div>
-            <div class="carLayer" id="carB">
-              <img class="body" src="assets/car/body-yellow.png" alt="" />
-              <img class="wheel spin rear" src="assets/car/wheel-rear-dark.png" alt="" />
-              <img class="wheel spin front" src="assets/car/wheel-front-dark.png" alt="" />
-            </div>
-            <div class="carLayer" id="carC">
-              <img class="body" src="assets/car/body-green.png" alt="" />
-              <img class="wheel spin rear" src="assets/car/wheel-rear-dark.png" alt="" />
-              <img class="wheel spin front" src="assets/car/wheel-front-dark.png" alt="" />
-            </div>
+        <div class="carLayer" id="car-a3" style="left:114.7px; top:131.2px; width:850.6px; height:318.8px">
+          <img class="body" src="assets/car/a3-silver.png" alt="" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-rear.png" alt="" style="left:104.6px; top:175.2px; width:128.5px; height:128.5px" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-front.png" alt="" style="left:604.9px; top:175.2px; width:128.5px; height:128.5px" />
+        </div>
+        <div class="carLayer" id="car-s3" style="left:114.7px; top:131.2px; width:850.6px; height:318.8px">
+          <img class="body" src="assets/car/a3-yellow.png" alt="" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-rear-dark.png" alt="" style="left:104.6px; top:175.2px; width:128.5px; height:128.5px" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-front-dark.png" alt="" style="left:604.9px; top:175.2px; width:128.5px; height:128.5px" />
+        </div>
+        <div class="carLayer" id="car-rs3" style="left:114.7px; top:131.2px; width:850.6px; height:318.8px">
+          <img class="body" src="assets/car/a3-green.png" alt="" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-rear-dark.png" alt="" style="left:104.6px; top:175.2px; width:128.5px; height:128.5px" />
+          <img class="wheel spin" data-dpx="128.5" src="assets/car/a3-wheel-front-dark.png" alt="" style="left:604.9px; top:175.2px; width:128.5px; height:128.5px" />
+        </div>
+        <div class="carLayer" id="car-q3" style="left:101.0px; top:119.1px; width:878.1px; height:324.7px">
+          <img class="body" src="assets/car/q3-body.png" alt="" />
+          <img class="wheel spin" data-dpx="128.9" src="assets/car/q3-wheel-rear.png" alt="" style="left:116.2px; top:187.0px; width:128.9px; height:128.9px" />
+          <img class="wheel spin" data-dpx="128.9" src="assets/car/q3-wheel-front.png" alt="" style="left:635.5px; top:185.7px; width:128.9px; height:128.9px" />
+        </div>
+        <div class="carLayer" id="car-etron" style="left:59.8px; top:71.8px; width:960.4px; height:374.0px">
+          <img class="body" src="assets/car/etron-body.png" alt="" />
+          <img class="wheel spin" data-dpx="160.1" src="assets/car/etron-wheel-rear.png" alt="" style="left:135.3px; top:202.3px; width:160.1px; height:160.1px" />
+          <img class="wheel spin" data-dpx="160.1" src="assets/car/etron-wheel-front.png" alt="" style="left:692.7px; top:196.4px; width:160.1px; height:160.1px" />
+        </div>
             <div id="scan"></div>
           </div>
         </div>
       </div>
-
-      <!-- Words -->
-      <div id="w1" class="word y clip" data-start="0.35" data-duration="2.3" data-track-index="3"><span class="in">A4</span></div>
-      <div id="w2" class="word y clip" data-start="2.7" data-duration="1.3" data-track-index="3"><span class="in">SPORT</span></div>
-      <div id="w3" style="font-size:112px" class="word y clip" data-start="4" data-duration="0.95" data-track-index="3"><span class="in">RENNSPORT</span></div>
-      <div id="w4" class="word w clip" data-start="4.95" data-duration="2.05" data-track-index="3"><span class="in">LOS!</span></div>
+      <div id="w-a3" class="word y clip" data-start="0.35" data-duration="1.45" data-track-index="3"><span class="in">A3</span></div>
+      <div id="w-s3" class="word y clip" data-start="1.8" data-duration="1.3" data-track-index="3"><span class="in">SPORT</span></div>
+      <div id="w-rs3" class="word y clip" style="font-size:100px" data-start="3.1" data-duration="1.3" data-track-index="3"><span class="in">RENNSPORT</span></div>
+      <div id="w-q3" class="word g clip" data-start="4.4" data-duration="1.3" data-track-index="3"><span class="in">SUV</span></div>
+      <div id="w-etron" class="word b clip" data-start="5.7" data-duration="2.8" data-track-index="3"><span class="in">ELEKTRO</span></div>
     </div>
-
     <script>
-      // ---- Timeline ----
       const tl = gsap.timeline({ paused: true });
-      const WHEEL_PX = 2 * Math.PI * 79 * 0.7725; // on-screen circumference
-      const turns = px => (px / WHEEL_PX) * 360;
-      const spin = ".spin";
-      const streaks = ".streak";
+      const ids = ["a3", "s3", "rs3", "q3", "etron"];
+      // distance-matched wheel spin: each wheel turns by px / (pi * its on-screen diameter)
+      const roll = (px, dur, ease, t) => tl.to(".spin", {
+        rotation: (i, el) => "+=" + (px / (Math.PI * parseFloat(el.dataset.dpx))) * 360,
+        transformOrigin: "50% 50%", duration: dur, ease }, t);
 
-      // 1) Drive in from the left, wheels matched to distance
+      ids.forEach((id, i) => tl.set("#car-" + id, { clipPath: i === 0 ? "inset(0% 0% 0% 0%)" : "inset(0% 100% 0% 0%)" }, 0));
+
+      // 1) drive in from the left, braking dip
       tl.fromTo("#carMove", { x: -1400 }, { x: 0, duration: 1.3, ease: "power2.out" }, 0);
-      tl.fromTo(spin, { rotation: 0, transformOrigin: "50% 50%" }, { rotation: turns(1400), duration: 1.3, ease: "power2.out" }, 0);
-      tl.fromTo(streaks, { opacity: 0, scaleX: 0.4 }, { opacity: 1, scaleX: 1, duration: 0.25, stagger: 0.04, ease: "power1.out" }, 0);
-      tl.to(streaks, { opacity: 0, scaleX: 0.2, duration: 0.5, ease: "power2.in" }, 0.75);
-      tl.fromTo("#carBob", { y: 0 }, { y: -4, duration: 0.09, yoyo: true, repeat: 9, ease: "sine.inOut" }, 0);
-      // braking: nose dips, settles
-      tl.to("#carBob", { rotation: 1.4, duration: 0.18, ease: "power2.out" }, 1.15);
+      roll(1400, 1.3, "power2.out", 0);
+      tl.fromTo(".streak", { opacity: 0, scaleX: 0.4 }, { opacity: 1, scaleX: 1, duration: 0.25, stagger: 0.04, ease: "power1.out" }, 0);
+      tl.to(".streak", { opacity: 0, scaleX: 0.2, duration: 0.5, ease: "power2.in" }, 0.75);
+      tl.to("#carBob", { rotation: 1.2, duration: 0.18, ease: "power2.out" }, 1.15);
       tl.to("#carBob", { rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.45)" }, 1.33);
 
-      // badge + word pops
-      const pop = (sel, t) => tl.fromTo(sel + " .in", { scale: 0.55 }, { scale: 1, duration: 0.42, ease: "back.out(2.6)" }, t);
-      pop("#b1", 0.0); pop("#w1", 0.35); pop("#b2", 2.7); pop("#w2", 2.7); pop("#b3", 4.0); pop("#w3", 4.0); pop("#w4", 4.95);
-
-      // idle shiver
-      tl.fromTo("#carBob", { y: 0 }, { y: -2, duration: 0.07, yoyo: true, repeat: 15, ease: "sine.inOut" }, 1.8);
-
-      // 2) Scan wipe: A3 -> S3
-      const wipe = (layer, t) => {
-        tl.fromTo("#scan", { x: 0, opacity: 0 }, { opacity: 1, duration: 0.08 }, t);
-        tl.to("#scan", { x: 905, duration: 0.6, ease: "power1.inOut" }, t);
-        tl.fromTo(layer, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.6, ease: "power1.inOut" }, t);
-        tl.to("#scan", { opacity: 0, duration: 0.1 }, t + 0.58);
-        tl.fromTo("#carBob", { scale: 1 }, { scale: 1.03, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.out" }, t + 0.55);
+      // 2) scan wipes: old layer is cut away right of the line, new one revealed left of it
+      const wipe = (from, to, t) => {
+        tl.set("#scan", { x: 0 }, t);
+        tl.to("#scan", { opacity: 1, duration: 0.08 }, t);
+        tl.to("#scan", { x: 1080, duration: 0.65, ease: "power1.inOut" }, t);
+        tl.to("#car-" + to, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.65, ease: "power1.inOut" }, t);
+        tl.to("#car-" + from, { clipPath: "inset(0% 0% 0% 100%)", duration: 0.65, ease: "power1.inOut" }, t);
+        tl.to("#scan", { opacity: 0, duration: 0.1 }, t + 0.6);
+        tl.to("#carBob", { scale: 1.03, duration: 0.15, yoyo: true, repeat: 1, ease: "power2.out" }, t + 0.6);
       };
-      wipe("#carB", 2.6);
-      // 3) S3 -> RS3
-      wipe("#carC", 3.9);
+      wipe("a3", "s3", 1.75); wipe("s3", "rs3", 3.05); wipe("rs3", "q3", 4.35); wipe("q3", "etron", 5.65);
 
-      // 4) Launch: rear squat, spin up, drive off to the right
-      tl.to("#carBob", { rotation: -1.6, duration: 0.25, ease: "power2.out" }, 5.4);
-      tl.to(spin, { rotation: "+=" + 220, duration: 0.25, ease: "power1.in" }, 5.4);
-      tl.to("#carMove", { x: 1500, duration: 1.0, ease: "power3.in" }, 5.65);
-      tl.to(spin, { rotation: "+=" + turns(1500), duration: 1.0, ease: "power3.in" }, 5.65);
-      tl.to(streaks, { opacity: 1, scaleX: 1.4, duration: 0.3, stagger: 0.04, ease: "power1.out" }, 5.7);
-      tl.to("#carBob", { rotation: 0, duration: 0.5, ease: "power2.out" }, 5.9);
+      // pops
+      const pop = (sel, t) => tl.fromTo(sel + " .in", { scale: 0.55 }, { scale: 1, duration: 0.42, ease: "back.out(2.6)" }, t);
+      [["#b-a3", 0], ["#w-a3", 0.35], ["#b-s3", 1.8], ["#w-s3", 1.8], ["#b-rs3", 3.1], ["#w-rs3", 3.1],
+       ["#b-q3", 4.4], ["#w-q3", 4.4], ["#b-etron", 5.7], ["#w-etron", 5.7]].forEach(([s, t]) => pop(s, t));
+
+      // 3) silent electric launch: squat, roll off to the right
+      tl.to("#carBob", { rotation: -1.4, duration: 0.25, ease: "power2.out" }, 7.0);
+      tl.to("#carMove", { x: 1500, duration: 1.1, ease: "power3.in" }, 7.2);
+      roll(1500, 1.1, "power3.in", 7.2);
+      tl.to(".streak", { opacity: 1, scaleX: 1.4, duration: 0.3, stagger: 0.04, ease: "power1.out" }, 7.3);
+      tl.to("#carBob", { rotation: 0, duration: 0.5, ease: "power2.out" }, 7.45);
 
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;
