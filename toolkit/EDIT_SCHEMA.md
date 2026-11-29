@@ -42,12 +42,20 @@
   "shot": "intro|wide|medium|close|hidden",   // план рассказчика с этого момента
   "lines": [                          // стек заголовков сверху
     { "text": "3.2L V6", "color": "yellow|blue|green|red|crimson|white|orange", "size": "xxl|xl|l|m|s|xs",
-      "reveal": "type|shine|pop|stamp|count|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
+      "reveal": "type|shine|pop|stamp|count|roll|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
   ],
   "hero": { "src": "assets/img/engine.png", "fit": "car|engine|logo|part|tall|full", "box": [880, 520],
             "enter": "pop|zoom|slideR|slideL|drive|driveR|drop|rise|cut", "cy": 690, "cx": 540,
             "push": 1.035 | false, "pan": 40,
-            "card": true },                 // фото С фоном: белая рамка + обводка + тень + наклон −1.5°
+            "card": true,                   // фото С фоном: белая рамка + обводка + тень + наклон −1.5°
+            // машина в движении (Bible §7): enter "whip|whipR|zoomBlur" тоже доступны
+            "lines": true, "squat": true,   // линии скорости и «клевок» при въезде (по умолчанию вкл. для drive/whip/slide)
+            "dust": true, "shake": true,    // пыль из-под колёс и тряска кадра при остановке
+            "wheels": [[0.22, 0.78, 0.09], [0.80, 0.78, 0.09]], // колёса: доли картинки [x, y, радиус/ширину]
+            "spin": 900, "rolling": false,  // градусы вращения колёс за въезд / катиться всё время
+            "turn": 540,                    // повернуть всю картинку (колесо) за время показа
+            "sweep": true | "слово",        // блик по кузову после въезда или на слове
+            "idle": true },                 // дрожь «на холостых» (+ звук engine, если есть)
   "logo": { "src": "assets/img/logo.png", "at": "...", "until": "..." },   // падает над героем, улетает к until
   "diagram": { "type": "nodes|awd|cyl|slots|vs|grid|relation|flow", ... },  // вместо героя
   "add": [                            // события внутри страницы, по словам
@@ -61,6 +69,8 @@
     { "at": "Aufkleber", "lens": { "fx": 0.77, "fy": 0.43, "x": 880, "y": 600, "r": 150, "zoom": 2.8 } }, // лупа на деталь
     { "at": "keine Pumpe", "tag": { "text": "Keine Pumpe", "x": 880, "y": 800, "color": "red", "size": 44, "rot": 6 } },
     { "at": "gestrichen", "strike": { "line": 1, "color": "red" } },        // зачеркнуть строку заголовка №1
+    { "at": "Boom", "shake": { "dur": 0.24, "amp": 16, "rot": 1.2 } },       // тряска кадра (у stamp — автоматически)
+    { "at": "430", "line": { "text": "430 PS", "reveal": "roll", "from": "362", "color": "blue", "size": "xl" } }, // барабан цифр
     { "at": "zero", "bar": { "color": "green", "dur": 5.2 } },
     { "at": "sound", "wave": { "y": 380, "until": "weighs" } },
     { "at": "...", "hero": { "src": "...", "enter": "slideR" } },     // смена героя внутри страницы
