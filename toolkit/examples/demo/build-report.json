@@ -1,0 +1,54 @@
+{
+  "duration": 33.889,
+  "pages": 8,
+  "captions": 63,
+  "sfx": 11,
+  "sfxPerMin": 19.475,
+  "avgPage": 4.236,
+  "cues": [
+    {
+      "t": 0,
+      "kind": "pop"
+    },
+    {
+      "t": 3.22,
+      "kind": "whoosh"
+    },
+    {
+      "t": 4.76,
+      "kind": "pop"
+    },
+    {
+      "t": 8.903,
+      "kind": "pop"
+    },
+    {
+      "t": 11.087,
+      "kind": "pop"
+    },
+    {
+      "t": 13.23,
+      "kind": "whoosh"
+    },
+    {
+      "t": 15.122,
+      "kind": "pop"
+    },
+    {
+      "t": 21.51,
+      "kind": "whoosh"
+    },
+    {
+      "t": 23.639,
+      "kind": "pop"
+    },
+    {
+      "t": 26.246,
+      "kind": "whoosh"
+    },
+    {
+      "t": 29.325,
+      "kind": "impact"
+    }
+  ]
+}

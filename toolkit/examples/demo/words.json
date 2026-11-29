@@ -1,0 +1,337 @@
+[
+{
+"text": "This",
+"start": 0.0,
+"end": 0.266
+},
+{
+"text": "is",
+"start": 0.266,
+"end": 0.533
+},
+{
+"text": "the",
+"start": 0.533,
+"end": 0.799
+},
+{
+"text": "sedan",
+"start": 0.799,
+"end": 1.332
+},
+{
+"text": "nobody",
+"start": 1.332,
+"end": 2.131
+},
+{
+"text": "talks",
+"start": 2.131,
+"end": 2.397
+},
+{
+"text": "about.",
+"start": 2.397,
+"end": 2.93
+},
+{
+"text": "The",
+"start": 3.26,
+"end": 3.565
+},
+{
+"text": "Falcon",
+"start": 3.565,
+"end": 4.175
+},
+{
+"text": "GT.",
+"start": 4.175,
+"end": 4.48
+},
+{
+"text": "Under",
+"start": 4.8,
+"end": 5.462
+},
+{
+"text": "the",
+"start": 5.462,
+"end": 5.793
+},
+{
+"text": "hood",
+"start": 5.793,
+"end": 6.124
+},
+{
+"text": "sits",
+"start": 6.124,
+"end": 6.454
+},
+{
+"text": "a",
+"start": 6.454,
+"end": 6.785
+},
+{
+"text": "4.0L",
+"start": 6.785,
+"end": 7.91
+},
+{
+"text": "straight",
+"start": 7.91,
+"end": 8.241
+},
+{
+"text": "six",
+"start": 8.241,
+"end": 8.572
+},
+{
+"text": "with",
+"start": 8.572,
+"end": 8.903
+},
+{
+"text": "310",
+"start": 8.903,
+"end": 10.425
+},
+{
+"text": "HP",
+"start": 10.425,
+"end": 10.756
+},
+{
+"text": "and",
+"start": 10.756,
+"end": 11.087
+},
+{
+"text": "520",
+"start": 11.087,
+"end": 12.609
+},
+{
+"text": "NM.",
+"start": 12.609,
+"end": 12.94
+},
+{
+"text": "Zero",
+"start": 13.27,
+"end": 13.887
+},
+{
+"text": "to",
+"start": 13.887,
+"end": 14.196
+},
+{
+"text": "sixty",
+"start": 14.196,
+"end": 14.813
+},
+{
+"text": "in",
+"start": 14.813,
+"end": 15.122
+},
+{
+"text": "5.6",
+"start": 15.122,
+"end": 15.863
+},
+{
+"text": "seconds.",
+"start": 15.863,
+"end": 16.48
+},
+{
+"text": "Same",
+"start": 16.81,
+"end": 17.235
+},
+{
+"text": "brakes,",
+"start": 17.235,
+"end": 17.66
+},
+{
+"text": "same",
+"start": 17.82,
+"end": 18.32
+},
+{
+"text": "gearbox,",
+"start": 18.32,
+"end": 18.82
+},
+{
+"text": "same",
+"start": 18.98,
+"end": 19.542
+},
+{
+"text": "seats",
+"start": 19.542,
+"end": 19.824
+},
+{
+"text": "as",
+"start": 19.824,
+"end": 20.105
+},
+{
+"text": "the",
+"start": 20.105,
+"end": 20.386
+},
+{
+"text": "base",
+"start": 20.386,
+"end": 20.949
+},
+{
+"text": "car.",
+"start": 20.949,
+"end": 21.23
+},
+{
+"text": "And",
+"start": 21.55,
+"end": 21.782
+},
+{
+"text": "today",
+"start": 21.782,
+"end": 22.246
+},
+{
+"text": "you",
+"start": 22.246,
+"end": 22.479
+},
+{
+"text": "can",
+"start": 22.479,
+"end": 22.711
+},
+{
+"text": "buy",
+"start": 22.711,
+"end": 22.943
+},
+{
+"text": "one",
+"start": 22.943,
+"end": 23.407
+},
+{
+"text": "for",
+"start": 23.407,
+"end": 23.639
+},
+{
+"text": "9,000",
+"start": 23.639,
+"end": 24.986
+},
+{
+"text": "dollars.",
+"start": 24.986,
+"end": 25.45
+},
+{
+"text": "Add",
+"start": 25.77,
+"end": 26.008
+},
+{
+"text": "an",
+"start": 26.008,
+"end": 26.246
+},
+{
+"text": "intake",
+"start": 26.246,
+"end": 26.959
+},
+{
+"text": "and",
+"start": 26.959,
+"end": 27.197
+},
+{
+"text": "a",
+"start": 27.197,
+"end": 27.434
+},
+{
+"text": "tune,",
+"start": 27.434,
+"end": 27.91
+},
+{
+"text": "and",
+"start": 28.08,
+"end": 28.329
+},
+{
+"text": "you",
+"start": 28.329,
+"end": 28.578
+},
+{
+"text": "are",
+"start": 28.578,
+"end": 29.076
+},
+{
+"text": "at",
+"start": 29.076,
+"end": 29.325
+},
+{
+"text": "400",
+"start": 29.325,
+"end": 30.471
+},
+{
+"text": "HP.",
+"start": 30.471,
+"end": 30.72
+},
+{
+"text": "Falcon",
+"start": 31.04,
+"end": 31.673
+},
+{
+"text": "GT,",
+"start": 31.673,
+"end": 31.99
+},
+{
+"text": "or",
+"start": 32.15,
+"end": 32.385
+},
+{
+"text": "the",
+"start": 32.385,
+"end": 32.62
+},
+{
+"text": "German",
+"start": 32.62,
+"end": 33.09
+},
+{
+"text": "rival?",
+"start": 33.09,
+"end": 33.56
+}
+]

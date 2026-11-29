@@ -1,0 +1,50 @@
+{
+  "title": "Demo — pipeline smoke test (placeholder art, synthetic voice)",
+  "words": "words.json",
+  "audio": { "voiceover": "assets/voiceover.wav" },
+  "narrator": { "type": "svg", "src": "assets/narrator/narrator.svg" },
+  "pages": [
+    { "at": 0, "shot": "intro",
+      "logo": { "src": "assets/img/logo.png" },
+      "hero": { "src": "assets/img/car_front.png", "fit": "car", "cy": 640, "enter": "pop" } },
+    { "at": "The Falcon GT", "shot": "wide",
+      "lines": [ { "text": "Falcon GT", "color": "yellow", "size": "l", "reveal": "type" } ],
+      "hero": { "src": "assets/img/car_side.png", "fit": "car", "enter": "slideR" } },
+    { "at": "Under the hood", "shot": "medium",
+      "lines": [ { "text": "4.0L straight six", "color": "yellow", "size": "l", "reveal": "type", "at": "4.0L" } ],
+      "hero": { "src": "assets/img/engine.png", "fit": "engine", "enter": "pop" },
+      "add": [
+        { "at": "310", "line": { "text": "310 HP", "color": "blue", "size": "xl", "reveal": "pop", "replace": true } },
+        { "at": "520", "line": { "text": "520 NM", "color": "green", "size": "m", "reveal": "pop" } }
+      ] },
+    { "at": "Zero to sixty", "shot": "wide",
+      "lines": [ { "text": "0-60 MPH", "color": "yellow", "size": "l", "reveal": "type" },
+                 { "text": "5.6 seconds", "color": "blue", "size": "xl", "reveal": "pop", "at": "5.6" } ],
+      "hero": { "src": "assets/img/car_side.png", "fit": "car", "enter": "drive" },
+      "add": [ { "at": "Zero to sixty", "bar": { "color": "green", "dur": 1.6 } } ] },
+    { "at": "Same brakes",
+      "hero": { "src": "assets/img/car_side.png", "fit": "car" },
+      "lines": [ { "text": "- same brakes", "color": "green", "size": "s", "reveal": "shine" } ],
+      "add": [
+        { "at": "same gearbox", "line": { "text": "- same gearbox", "color": "green", "size": "s", "reveal": "shine" } },
+        { "at": "same seats", "line": { "text": "- same seats", "color": "green", "size": "s", "reveal": "shine" } }
+      ] },
+    { "at": "And today",
+      "lines": [ { "text": "$9,000", "color": "green", "size": "xl", "reveal": "pop", "at": "9,000" } ],
+      "hero": { "src": "assets/img/car_front.png", "fit": "car", "enter": "zoom" } },
+    { "at": "Add an intake", "shot": "medium",
+      "lines": [ { "text": "Intake + tune", "color": "yellow", "size": "m", "reveal": "type" } ],
+      "hero": { "src": "assets/img/engine.png", "fit": "engine", "enter": "pop" },
+      "add": [
+        { "at": "intake", "part": { "src": "assets/img/intake.png", "x": 300, "y": 720, "w": 220, "from": "left" } },
+        { "at": "tune", "part": { "src": "assets/img/chip.png", "x": 820, "y": 560, "w": 150, "from": "pop" } },
+        { "at": "400", "line": { "text": "400 HP", "color": "red", "size": "xxl", "reveal": "stamp", "replace": true } }
+      ] },
+    { "at": "Falcon GT, or", "shot": "wide",
+      "lines": [ { "text": "Falcon GT", "color": "yellow", "size": "m", "reveal": "type" },
+                 { "text": "or the German rival?", "color": "yellow", "size": "s", "reveal": "type", "at": "German" } ],
+      "diagram": { "type": "grid", "cy": 680, "items": [
+        { "src": "assets/img/car_front.png", "label": "Falcon GT" },
+        { "src": "assets/img/rival.png", "label": "German rival", "at": "German" } ] } }
+  ]
+}

@@ -2,6 +2,13 @@
 
 Рабочее пространство для создания AI-видео (TikTok, 9:16) с помощью [HyperFrames](https://github.com/heygen-com/hyperframes).
 
+## Монтажная система «Garage Doodle»
+
+- **[`EDITING_BIBLE.md`](EDITING_BIBLE.md)** — стиль-гайд: структура ролика, сетка кадра, типографика и цвет,
+  рассказчик, темп, каталог приёмов, схемы, работа с фото, звук, синхронизация, QA.
+- **[`docs/reference-analysis.md`](docs/reference-analysis.md)** — покадровый разбор пяти референсов.
+- **[`toolkit/`](toolkit/README.md)** — конвейер: материалы → тайминги слов → `edit.json` → HyperFrames → MP4 → QA.
+
 ## Что настроено
 
 - **HyperFrames CLI** `0.9.103` (через `npx`, без глобальной установки). Требуется Node.js 22+ и FFmpeg.

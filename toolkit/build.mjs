@@ -1,0 +1,642 @@
+#!/usr/bin/env node
+// Garage Doodle builder: edit.json + words.json  ->  HyperFrames project (index.html + compositions/*).
+// Every number here is the measured grammar of the 5 reference shorts (see EDITING_BIBLE.md).
+// usage: node toolkit/build.mjs <video_dir>
+//   <video_dir>/edit.json   the edit plan (schema: toolkit/EDIT_SCHEMA.md)
+//   <video_dir>/words.json  [{text,start,end}] word timings of the voiceover
+//   <video_dir>/assets/...  voiceover, images, sfx, music (paths in edit.json are relative to <video_dir>)
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DIR = path.resolve(process.argv[2] || ".");
+const W = 1080, H = 1920, FPS = 30;
+const r3 = (x) => Math.round(x * 1000) / 1000;
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const edit = JSON.parse(fs.readFileSync(path.join(DIR, "edit.json"), "utf8"));
+const words = JSON.parse(fs.readFileSync(path.join(DIR, edit.words || "words.json"), "utf8"))
+  .map((w, i) => ({ ...w, i, text: String(w.text).trim() }))
+  .filter((w) => w.text && !/^[♪�\[\(]/.test(w.text));
+
+// ---------------------------------------------------------------- style tokens (from refs)
+const C = {
+  yellow: "#FFDD33", blue: "#1EC8FA", green: "#96F028", red: "#F83434", crimson: "#C8102E",
+  white: "#FFFFFF", orange: "#FF9A1F", ink: "#0B0B0B", grey: "#BDBDBD",
+  ...(edit.style?.colors || {}),
+};
+const SIZE = { xxl: 150, xl: 124, l: 100, m: 80, s: 62, xs: 48 }; // px font-size at 1080x1920
+const TOP = edit.style?.headlineTop ?? 200;    // top of the headline stack
+const HERO = { top: 430, bottom: 940, cx: 540 }; // hero image zone
+const CAP_Y = edit.style?.captionY ?? 1000;     // centre of the one-word red caption
+const MAXW = 980;                                 // widest a text line may be
+const CHARW = 0.66;                               // Luckiest Guy average uppercase advance (em)
+
+// deterministic RNG
+let seed = edit.seed ?? 1337;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+// ---------------------------------------------------------------- time resolution
+const norm = (s) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}%£$€]+/gu, "");
+let cursor = 0;
+function at(spec, fallback, advance = false) {
+  if (spec === undefined || spec === null) return fallback;
+  if (typeof spec === "number") return spec;
+  let s = String(spec).trim(), off = 0;
+  // "phrase +0.2" / "phrase -0.1" shifts; "#12" = word index; "t:12.5" = absolute seconds
+  const m = s.match(/^(.*\S)\s+([+-]\d+(?:\.\d+)?)s?$/);
+  if (m) { s = m[1].trim(); off = parseFloat(m[2]); }
+  if (/^#\d+$/.test(s)) { const w = words[+s.slice(1)]; return w.start + off; }
+  if (/^t:\d+(\.\d+)?$/.test(s)) return parseFloat(s.slice(2)) + off;
+  const toks = s.split(/\s+/).map(norm).filter(Boolean);
+  for (let i = 0; i < words.length; i++) {
+    if (words[i].start + 1e-6 < cursor) continue;
+    let ok = true;
+    for (let k = 0; k < toks.length; k++) if (!words[i + k] || norm(words[i + k].text) !== toks[k]) { ok = false; break; }
+    if (ok) { if (advance) cursor = words[i].start; return words[i].start + off; }
+  }
+  throw new Error(`edit.json: phrase not found after ${cursor.toFixed(2)}s: "${spec}"`);
+}
+
+// ---------------------------------------------------------------- audio facts
+const PY = path.join(HERE, "scripts", "analyze_audio.py");
+const voPath = path.join(DIR, edit.audio.voiceover);
+const vo = JSON.parse(execFileSync("python3", [PY, "vo", voPath, "15"], { maxBuffer: 1 << 26 }).toString());
+const DUR = r3(edit.duration ?? vo.duration); // the full voiceover, never cut
+if ((words.at(-1)?.end ?? 0) > DUR + 0.05) console.warn(`words end at ${words.at(-1).end}s, after the voiceover (${DUR}s)`);
+
+// SFX library: user files first (classified by name), else the generated kit
+function sfxLibrary() {
+  const lib = { whoosh: [], swish: [], pop: [], click: [], impact: [], type: [], ding: [], riser: [] };
+  const rules = [
+    [/whoosh|swoosh|woosh|transition|swipe/i, "whoosh"], [/swish|shine|sparkle|glint/i, "swish"],
+    [/pop|bubble|boop|blop/i, "pop"], [/click|tick|tap/i, "click"], [/type|typing|keyboard|key/i, "type"],
+    [/impact|hit|boom|punch|slam|thud|bass/i, "impact"], [/ding|bell|chime|cash|coin/i, "ding"], [/riser|rise|build/i, "riser"],
+  ];
+  const dirs = [edit.audio.sfxDir].filter(Boolean).map((d) => path.join(DIR, d));
+  for (const d of dirs) if (fs.existsSync(d))
+    for (const f of fs.readdirSync(d).sort()) if (/\.(wav|mp3|m4a|aac|ogg|flac)$/i.test(f)) {
+      const hit = rules.find(([re]) => re.test(f));
+      if (hit) lib[hit[1]].push(path.join(path.relative(DIR, d), f));
+    }
+  const kit = "assets/sfx-kit";
+  const fill = (k, files) => { if (!lib[k].length && fs.existsSync(path.join(DIR, kit))) lib[k] = files.map((f) => `${kit}/${f}`); };
+  fill("whoosh", ["whoosh_1.wav", "whoosh_2.wav", "whoosh_3.wav"]); fill("swish", ["swish_1.wav", "swish_2.wav"]);
+  fill("pop", ["pop_1.wav", "pop_2.wav", "pop_3.wav"]); fill("click", ["click_1.wav", "click_2.wav"]);
+  fill("impact", ["impact_1.wav", "impact_2.wav"]);
+  if (!lib.swish.length) lib.swish = lib.whoosh; if (!lib.type.length) lib.type = lib.click;
+  return lib;
+}
+const LIB = sfxLibrary();
+const allSfx = [...new Set(Object.values(LIB).flat())];
+const PEAKS = allSfx.length ? JSON.parse(execFileSync("python3", [PY, "peaks", ...allSfx.map((f) => path.join(DIR, f))]).toString()) : {};
+const peakOf = (f) => PEAKS[path.join(DIR, f)] || { peak: 0, duration: 0.5 };
+const SFXVOL = { whoosh: 0.32, swish: 0.22, pop: 0.38, click: 0.25, impact: 0.5, type: 0.12, ding: 0.3, riser: 0.3, ...(edit.audio.sfxVolume || {}) };
+const sfxCues = []; // {t, kind}
+const rot = {};
+function cue(kind, t, force = false) {
+  if (!kind || kind === "none" || !LIB[kind]?.length) return;
+  const gap = kind === "impact" || force ? 0.12 : 0.32; // never pile sounds on top of each other
+  if (sfxCues.some((c) => Math.abs(c.t - t) < gap && (c.kind === kind || kind !== "impact"))) return;
+  sfxCues.push({ t, kind });
+}
+
+// ---------------------------------------------------------------- text helpers
+const fitSize = (text, size) => Math.min(size, Math.floor(MAXW / Math.max(1, [...text].length * CHARW)));
+function textSpan(id, text, color, fs, cls = "") {
+  const sw = Math.max(6, Math.round(fs * 0.17));
+  return `<div id="${id}" class="t ${cls}" style="font-size:${fs}px;color:${color};-webkit-text-stroke:${sw}px #0b0b0b;text-shadow:0 ${Math.round(fs * 0.075)}px 0 #0b0b0b">${text}</div>`;
+}
+
+// ---------------------------------------------------------------- stage build
+const pages = [];
+const stageCSS = [], stageHTML = [], stageJS = [];
+let uid = 0; const nid = (p) => `${p}${++uid}`;
+
+const pagesIn = edit.pages || [];
+const pageStarts = pagesIn.map((p, i) => r3(Math.max(0, at(p.at, i === 0 ? 0 : undefined, true) - (p.lead ?? 0.04))));
+if (pageStarts[0] > 0.001) pageStarts[0] = 0; // frame 0 is never empty
+let prevHeroSrc = null;
+const shots = []; // narrator shots {t, shot}
+
+pagesIn.forEach((p, pi) => {
+  const t0 = pageStarts[pi];
+  cursor = Math.max(0, t0 - 0.1); // phrases inside a page are searched from the page start
+  const t1 = pi + 1 < pagesIn.length ? pageStarts[pi + 1] : DUR;
+  const dur = r3(t1 - t0);
+  const pid = `pg${pi + 1}`;
+  const L = (t) => r3(Math.max(0, t - t0)); // local time inside the page
+  const inner = [];
+  if (p.shot) shots.push({ t: t0, shot: p.shot });
+  let firstSfxDone = false;
+
+  // ---------- headline lines (stacked from TOP)
+  let y = TOP;
+  const lineEls = [];
+  const addLine = (ln, tAbs, idx) => {
+    const size = SIZE[ln.size || (idx === 0 ? "l" : "m")] || ln.size;
+    const fs = fitSize(ln.text, size);
+    const id = `${pid}-l${idx}`;
+    const color = C[ln.color || (idx === 0 ? "yellow" : "yellow")] || ln.color;
+    const reveal = ln.reveal || (idx === 0 ? "type" : "shine");
+    const top = ln.y ?? y;
+    y = top + fs * 1.08;
+    const txt = esc(ln.text.toUpperCase());
+    let html;
+    if (reveal === "type") {
+      const chars = [...txt.replace(/&amp;/g, "&")].map((ch, k) => `<span class="ch" id="${id}-c${k}">${ch === " " ? "&nbsp;" : esc(ch)}</span>`).join("");
+      html = textSpan(id, chars + `<span class="cur" id="${id}-cur">|</span>`, color, fs);
+    } else if (reveal === "shine") {
+      html = textSpan(id, txt + `<span class="shine" id="${id}-sh" aria-hidden="true">${txt}</span>`, color, fs, "rel");
+    } else html = textSpan(id, txt, color, fs);
+    inner.push(`<div class="line" id="${id}-w" style="top:${Math.round(top)}px" data-layout-allow-safe-zone>${html}</div>`);
+    const lt = L(tAbs);
+    const n = [...ln.text].length;
+    if (reveal === "type") {
+      const cps = Math.min(0.05, 0.55 / Math.max(1, n)); // ~0.05 s per char, whole word <= 0.55 s
+      stageJS.push(`tl.set("#${id}-w",{opacity:1},${t0 + lt});`);
+      [...ln.text].forEach((_, k) => stageJS.push(`tl.set("#${id}-c${k}",{display:"inline"},${r3(t0 + lt + k * cps)});`));
+      const tEnd = lt + n * cps;
+      for (let b = 0; b < 6; b++) stageJS.push(`tl.set("#${id}-cur",{opacity:${b % 2 ? 0 : 1}},${r3(t0 + lt + (b === 0 ? 0 : tEnd + (b - 1) * 0.27))});`);
+      stageJS.push(`tl.set("#${id}-cur",{opacity:0},${r3(t0 + tEnd + 1.4)});`);
+      cue(ln.sfx ?? (idx === 0 ? null : "type"), tAbs);
+    } else if (reveal === "shine") {
+      stageJS.push(`tl.fromTo("#${id}-w",{opacity:0,scale:0.92},{opacity:1,scale:1,duration:0.12,ease:"power2.out"},${r3(t0 + lt)});`);
+      stageJS.push(`tl.fromTo("#${id}-sh",{backgroundPosition:"130% 0"},{backgroundPosition:"-30% 0",duration:0.6,ease:"power1.inOut"},${r3(t0 + lt + 0.08)});`);
+      cue(ln.sfx ?? "swish", tAbs);
+    } else if (reveal === "stamp") {
+      stageJS.push(`tl.fromTo("#${id}-w",{opacity:0,scale:1.75,rotation:-5},{opacity:1,scale:1,rotation:0,duration:0.2,ease:"power4.out"},${r3(t0 + lt)});`);
+      stageJS.push(`tl.fromTo("#${id}-w",{x:-10},{x:0,duration:0.18,ease:"elastic.out(1,0.3)"},${r3(t0 + lt + 0.2)});`);
+      cue(ln.sfx ?? "impact", tAbs, true);
+    } else if (reveal === "pop") {
+      stageJS.push(`tl.fromTo("#${id}-w",{opacity:0,scale:0.4},{opacity:1,scale:1,duration:0.24,ease:"back.out(2.2)"},${r3(t0 + lt)});`);
+      cue(ln.sfx ?? "pop", tAbs);
+    } else if (reveal === "count") {
+      const m = ln.text.match(/^([^\d]*)([\d,.]+)(.*)$/);
+      stageJS.push(`tl.set("#${id}-w",{opacity:1},${r3(t0 + lt)});`);
+      if (m) {
+        const target = parseFloat(m[2].replace(/,/g, "")); const dec = (m[2].split(".")[1] || "").length; const comma = m[2].includes(",");
+        stageJS.push(`(function(){const el=document.querySelector("#${id}");const o={v:0};tl.to(o,{v:${target},duration:0.7,ease:"power2.out",onUpdate:()=>{let s=o.v.toFixed(${dec});${comma ? 's=Number(s).toLocaleString("en-US");' : ""}el.textContent=${JSON.stringify(m[1].toUpperCase())}+s+${JSON.stringify(m[3].toUpperCase())};}},${r3(t0 + lt)});})();`);
+      }
+      cue(ln.sfx ?? "click", tAbs);
+    } else {
+      stageJS.push(`tl.set("#${id}-w",{opacity:1},${r3(t0 + lt)});`);
+    }
+    lineEls.push({ id, t: tAbs });
+  };
+  const lines = p.lines || (p.title ? [{ text: p.title }] : []);
+  lines.forEach((ln, k) => addLine(ln, at(ln.at, t0 + 0.02 + k * 0.28), k));
+  if (lines.length) firstSfxDone = firstSfxDone || false;
+
+  // ---------- hero (image, multi-image grid, or diagram) + timed swaps
+  const heroes = [];
+  if (p.hero) heroes.push({ ...p.hero, t: t0 });
+  for (const it of p.add || []) if (it.hero) heroes.push({ ...it.hero, t: at(it.at) });
+  heroes.forEach((h, hi) => {
+    const id = `${pid}-h${hi}`;
+    const fit = h.fit || "car"; // car: wide 980x420 · engine: 640x520 · logo: 300x300 · tall: 520x520 · full: 1000x520
+    const box = { car: [980, 440], engine: [700, 520], logo: [320, 300], part: [520, 460], tall: [560, 520], full: [1020, 520] }[fit] || [980, 440];
+    const cy = h.cy ?? (fit === "logo" ? 300 : (HERO.top + HERO.bottom) / 2);
+    const left = Math.round(HERO.cx - box[0] / 2), top = Math.round(cy - box[1] / 2);
+    inner.push(`<div class="hero" id="${id}" style="left:${left}px;top:${top}px;width:${box[0]}px;height:${box[1]}px"><div class="push" id="${id}-p"><img id="${id}-img" src="${esc(h.src)}" alt=""/></div></div>`);
+    const lt = L(h.t);
+    const same = hi === 0 && prevHeroSrc === h.src && !h.enter;
+    const enter = same ? "cut" : (h.enter || (fit === "logo" ? "drop" : "pop"));
+    const T = r3(t0 + lt);
+    const E = {
+      pop: `tl.fromTo("#${id}",{opacity:0,scale:0.55},{opacity:1,scale:1,duration:0.24,ease:"back.out(1.9)"},${T});`,
+      zoom: `tl.fromTo("#${id}",{opacity:0,scale:1.45},{opacity:1,scale:1,duration:0.22,ease:"power3.out"},${T});`,
+      slideR: `tl.fromTo("#${id}",{opacity:1,x:1150,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out"},${T});`,
+      slideL: `tl.fromTo("#${id}",{opacity:1,x:-1150,filter:"blur(14px)"},{x:0,filter:"blur(0px)",duration:0.26,ease:"power3.out"},${T});`,
+      drive: `tl.fromTo("#${id}",{opacity:1,x:-1250,scaleX:1.25,filter:"blur(22px)"},{x:0,scaleX:1,filter:"blur(0px)",duration:0.42,ease:"expo.out"},${T});`,
+      driveR: `tl.fromTo("#${id}",{opacity:1,x:1250,scaleX:1.25,filter:"blur(22px)"},{x:0,scaleX:1,filter:"blur(0px)",duration:0.42,ease:"expo.out"},${T});`,
+      drop: `tl.fromTo("#${id}",{opacity:1,y:-700},{y:0,duration:0.34,ease:"back.out(1.5)"},${T});`,
+      rise: `tl.fromTo("#${id}",{opacity:1,y:700},{y:0,duration:0.3,ease:"power3.out"},${T});`,
+      cut: `tl.set("#${id}",{opacity:1},${T});`,
+    };
+    stageJS.push(E[enter] || E.pop);
+    // micro-push keeps every still alive (2.5-4 %), never on logos
+    const until = heroes[hi + 1] ? heroes[hi + 1].t : t1;
+    if (fit !== "logo" && h.push !== false)
+      stageJS.push(`tl.fromTo("#${id}-p",{scale:1},{scale:${h.push ?? 1.035},duration:${r3(Math.max(0.3, until - h.t))},ease:"sine.inOut"},${T});`);
+    if (h.pan) stageJS.push(`tl.fromTo("#${id}-p",{x:${-h.pan}},{x:${h.pan},duration:${r3(Math.max(0.3, until - h.t))},ease:"sine.inOut"},${T});`);
+    if (heroes[hi + 1] && !heroes[hi + 1].keep) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(heroes[hi + 1].t)});`);
+    const kind = { pop: "pop", zoom: "whoosh", slideR: "whoosh", slideL: "whoosh", drive: "whoosh", driveR: "whoosh", drop: "whoosh", rise: "whoosh" }[enter];
+    cue(h.sfx ?? kind, h.t);
+    if (hi === 0 || !h.keep) prevHeroSrc = h.src;
+  });
+  if (!heroes.length) prevHeroSrc = null;
+
+  // ---------- secondary logo above the hero (brand intro)
+  if (p.logo) {
+    const id = `${pid}-logo`;
+    inner.push(`<div class="hero" id="${id}" style="left:${540 - 170}px;top:${p.logo.top ?? 170}px;width:340px;height:240px"><img src="${esc(p.logo.src)}" alt=""/></div>`);
+    const T = r3(at(p.logo.at, t0));
+    stageJS.push(`tl.fromTo("#${id}",{opacity:1,y:-520,rotation:-8},{y:0,rotation:0,duration:0.36,ease:"back.out(1.6)"},${T});`);
+    cue(p.logo.sfx ?? "whoosh", T);
+  }
+
+  // ---------- add items
+  for (const it of p.add || []) {
+    if (it.hero) continue;
+    const T = r3(at(it.at, t0));
+    if (it.line) {
+      if (it.line.replace) lineEls.splice(0).forEach((le) => stageJS.push(`tl.set("#${le.id}-w",{opacity:0},${T});`)), (y = TOP);
+      addLine(it.line, T, lineEls.length + 10 * (inner.length + 1));
+    } else if (it.part) {
+      // a part/accessory flying onto the hero (engine upgrades, icons): x,y = centre on canvas
+      const id = nid(`${pid}-pt`); const pw = it.part.w ?? 300;
+      inner.push(`<div class="part" id="${id}" style="left:${Math.round((it.part.x ?? 540) - pw / 2)}px;top:${Math.round((it.part.y ?? 690) - pw / 2)}px;width:${pw}px;height:${pw}px"><img src="${esc(it.part.src)}" alt=""/></div>`);
+      const d = it.part.from || "top";
+      const from = { top: "y:-900", bottom: "y:900", left: "x:-900", right: "x:900", pop: "scale:0.2" }[d] || "y:-900";
+      stageJS.push(`tl.fromTo("#${id}",{opacity:1,${from},rotation:${d === "pop" ? 0 : -12}},{x:0,y:0,scale:1,rotation:0,duration:0.32,ease:"back.out(1.4)"},${T});`);
+      if (it.part.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(it.part.until))});`);
+      cue(it.sfx ?? (d === "pop" ? "pop" : "whoosh"), T);
+      if (it.part.label) {
+        const lid = nid(`${pid}-pl`);
+        inner.push(`<div class="lab" id="${lid}" style="left:${Math.round((it.part.x ?? 540) - 200)}px;top:${Math.round((it.part.y ?? 690) + pw / 2 - 10)}px;width:400px">${textSpan(lid + "t", esc(it.part.label.toUpperCase()), C[it.part.labelColor || "green"], 40)}</div>`);
+        stageJS.push(`tl.fromTo("#${lid}",{opacity:0,y:12},{opacity:1,y:0,duration:0.16,ease:"power2.out"},${r3(T + 0.18)});`);
+      }
+    } else if (it.box) {
+      // highlight rectangle (yellow outline) drawn on: x,y,w,h on canvas
+      const id = nid(`${pid}-bx`); const b = it.box;
+      inner.push(`<svg class="ov" id="${id}" style="left:${b.x}px;top:${b.y}px" width="${b.w}" height="${b.h}" viewBox="0 0 ${b.w} ${b.h}"><rect x="5" y="5" width="${b.w - 10}" height="${b.h - 10}" rx="10" fill="none" stroke="${C[b.color || "yellow"]}" stroke-width="9" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" id="${id}-r"/></svg>`);
+      stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-r",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.35,ease:"power2.inOut"},${T});`);
+      cue(it.sfx ?? "click", T);
+    } else if (it.arrow) {
+      // pointer line from (x1,y1) to (x2,y2) with head, optional label at the tail
+      const id = nid(`${pid}-ar`); const a = it.arrow; const col = C[a.color || "blue"];
+      const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1), hl = 34;
+      const hx1 = a.x2 - hl * Math.cos(ang - 0.5), hy1 = a.y2 - hl * Math.sin(ang - 0.5), hx2 = a.x2 - hl * Math.cos(ang + 0.5), hy2 = a.y2 - hl * Math.sin(ang + 0.5);
+      inner.push(`<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-p" d="M${a.x1} ${a.y1} L${a.x2} ${a.y2}" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-h" d="M${hx1} ${hy1} L${a.x2} ${a.y2} L${hx2} ${hy2}" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity="0"/></svg>`);
+      stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-p",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.25,ease:"power2.out"},${T});tl.set("#${id}-h",{opacity:1},${r3(T + 0.22)});`);
+      if (a.label) { const lid = nid(`${pid}-al`); inner.push(`<div class="lab" id="${lid}" style="left:${a.x1 - 200}px;top:${a.y1 - 70}px;width:400px">${textSpan(lid + "t", esc(a.label.toUpperCase()), col, 40)}</div>`); stageJS.push(`tl.fromTo("#${lid}",{opacity:0},{opacity:1,duration:0.12},${r3(T + 0.1)});`); }
+      cue(it.sfx ?? "click", T);
+    } else if (it.bar) {
+      // progress bar under the hero (0-60 times, durations): fills over `dur`
+      const id = nid(`${pid}-bar`); const b = it.bar; const by = b.y ?? HERO.bottom - 6;
+      inner.push(`<div class="bar" id="${id}" style="top:${by}px;left:${540 - (b.w ?? 860) / 2}px;width:${b.w ?? 860}px"><div class="fill" id="${id}-f" style="background:${C[b.color || "green"]}"></div></div>`);
+      stageJS.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-f",{scaleX:0},{scaleX:1,duration:${b.dur ?? 1.2},ease:"${b.ease || "power1.in"}"},${T});`);
+      cue(it.sfx ?? "whoosh", T);
+    } else if (it.wave) {
+      // sound-wave bars (engine / exhaust sound)
+      const id = nid(`${pid}-wv`); const n = 28; const wy = it.wave.y ?? 380;
+      const bars = Array.from({ length: n }, (_, k) => `<i id="${id}-b${k}" style="left:${k * 22}px"></i>`).join("");
+      inner.push(`<div class="wave" id="${id}" style="top:${wy}px;left:${540 - (n * 22) / 2}px;width:${n * 22}px">${bars}</div>`);
+      stageJS.push(`tl.set("#${id}",{opacity:1},${T});`);
+      const until = it.wave.until ? at(it.wave.until) : t1;
+      for (let k = 0; k < n; k++) {
+        const steps = Math.max(2, Math.round((until - T) / 0.12));
+        const vals = Array.from({ length: steps }, () => r3(0.2 + rnd() * 0.8 * Math.sin(Math.PI * (k + 0.5) / n)));
+        stageJS.push(`tl.to("#${id}-b${k}",{keyframes:${JSON.stringify(vals.map((v) => ({ scaleY: v, duration: 0.12, ease: "sine.inOut" })))}},${T});`);
+      }
+    } else if (it.diagram) {
+      const D = buildDiagram(it.diagram, `${pid}-d${uid++}`, T, t0, t1);
+      inner.push(D.html); stageJS.push(...D.js);
+      cue(it.sfx ?? "pop", T);
+    } else if (it.hide) {
+      for (const sel of [].concat(it.hide)) stageJS.push(`tl.set("${sel}",{opacity:0},${T});`);
+    }
+    if (it.shot) shots.push({ t: T, shot: it.shot });
+  }
+  if (p.diagram) {
+    const D = buildDiagram(p.diagram, `${pid}-dg`, r3(t0 + 0.02), t0, t1);
+    inner.push(D.html); stageJS.push(...D.js); cue(p.diagram.sfx ?? "pop", t0);
+  }
+  // an explicit sound for the page cut (heroes/diagrams already cue their own)
+  if (p.sfx) cue(p.sfx, t0);
+  stageHTML.push(`<div class="clip page" id="${pid}" data-start="${t0}" data-duration="${dur}" data-track-index="1" data-layout-allow-overlap data-layout-allow-overflow>${inner.join("")}</div>`);
+  pages.push({ pid, t0, t1 });
+});
+
+// ---------------------------------------------------------------- diagrams (drawn, flat, thick black outlines)
+function buildDiagram(d, id, T, t0, t1) {
+  const js = []; const R3 = r3; const cy = d.cy ?? 690;
+  const tAt = (s, f) => R3(at(s, f));
+  if (d.type === "nodes") {
+    // rows of labelled circles linked by a line (gearbox shafts, steps, timelines). rows: [["C1","1","3","5"],["C2","2","4","6"]]
+    const rows = d.rows; const gapX = d.gapX ?? 190, gapY = d.gapY ?? 160, r = d.r ?? 52;
+    const nCol = Math.max(...rows.map((x) => x.length)); const x0 = 540 - ((nCol - 1) * gapX) / 2; const y0 = cy - ((rows.length - 1) * gapY) / 2;
+    let s = `<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    rows.forEach((row, ri) => {
+      const yy = y0 + ri * gapY;
+      s += `<line id="${id}-ln${ri}" x1="${x0}" y1="${yy}" x2="${x0 + (row.length - 1) * gapX}" y2="${yy}" stroke="#9a9a9a" stroke-width="12"/>`;
+      row.forEach((lab, ci) => {
+        const xx = x0 + ci * gapX;
+        s += `<g id="${id}-n${ri}-${ci}"><circle cx="${xx}" cy="${yy}" r="${r}" fill="#b9b9b9" stroke="#0b0b0b" stroke-width="10"/><text x="${xx}" y="${yy + r * 0.36}" text-anchor="middle" class="svgt" font-size="${r * 0.95}" fill="#FFDD33" stroke="#0b0b0b" stroke-width="7" paint-order="stroke">${esc(lab)}</text></g>`;
+      });
+    });
+    s += `<rect id="${id}-sel" x="-200" y="-200" width="${r * 2 + 30}" height="${r * 2 + 30}" rx="12" fill="none" stroke="#FFDD33" stroke-width="9" opacity="0"/></svg>`;
+    js.push(`tl.fromTo("#${id}",{opacity:0,scale:0.85,transformOrigin:"540px ${cy}px"},{opacity:1,scale:1,duration:0.22,ease:"back.out(1.7)"},${T});`);
+    for (const st of d.steps || []) {
+      const ts = tAt(st.at, T); const col = C[st.color || "blue"];
+      if (st.row !== undefined) {
+        js.push(`tl.set("#${id}-ln${st.row}",{attr:{stroke:"${col}"}},${ts});`);
+        rows[st.row].forEach((_, ci) => js.push(`tl.set("#${id}-n${st.row}-${ci} circle",{attr:{fill:"${col}"}},${R3(ts + ci * 0.06)});`));
+      }
+      if (st.reset !== undefined) {
+        js.push(`tl.set("#${id}-ln${st.reset}",{attr:{stroke:"#9a9a9a"}},${ts});`);
+        rows[st.reset].forEach((_, ci) => js.push(`tl.set("#${id}-n${st.reset}-${ci} circle",{attr:{fill:"#b9b9b9"}},${ts});`));
+      }
+      if (st.select) {
+        const [ri, ci] = st.select; const xx = x0 + ci * gapX - r - 15, yy = y0 + ri * gapY - r - 15;
+        js.push(`tl.set("#${id}-sel",{attr:{x:${xx},y:${yy}},opacity:1},${ts});`);
+      }
+      cue(st.sfx ?? "click", ts);
+    }
+    return { html: s, js };
+  }
+  if (d.type === "awd") {
+    // drivetrain: two axles, centre box, front/rear split labels
+    const f = d.front ?? 50, r = d.rear ?? 50; const top = cy - 190, bot = cy + 150;
+    const wheel = (x, y) => `<rect x="${x - 34}" y="${y - 62}" width="68" height="124" rx="16" fill="#3a3a3a" stroke="#0b0b0b" stroke-width="8"/><path d="M${x - 20} ${y - 40} h40 M${x - 20} ${y - 14} h40 M${x - 20} ${y + 12} h40 M${x - 20} ${y + 38} h40" stroke="#888" stroke-width="5"/>`;
+    let s = `<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    s += `<line x1="340" y1="${top}" x2="740" y2="${top}" stroke="#3a3a3a" stroke-width="18"/><line x1="340" y1="${bot}" x2="740" y2="${bot}" stroke="#3a3a3a" stroke-width="18"/>`;
+    s += `<line id="${id}-fs" x1="540" y1="${top}" x2="540" y2="${cy - 50}" stroke="${C.blue}" stroke-width="16" stroke-dasharray="14 10"/>`;
+    s += `<line id="${id}-rs" x1="540" y1="${cy + 50}" x2="540" y2="${bot}" stroke="${C.green}" stroke-width="16"/>`;
+    s += wheel(320, top) + wheel(760, top) + wheel(320, bot) + wheel(760, bot);
+    s += `<rect x="455" y="${cy - 50}" width="170" height="100" rx="14" fill="#9c9c9c" stroke="#0b0b0b" stroke-width="8"/><text x="540" y="${cy + 14}" text-anchor="middle" class="svgt" font-size="36" fill="#FFDD33" stroke="#0b0b0b" stroke-width="6" paint-order="stroke">${esc((d.label || "TORQUE").toUpperCase())}</text>`;
+    s += `<text id="${id}-ft" x="540" y="${top - 82}" text-anchor="middle" class="svgt" font-size="48" fill="${C.blue}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${f}% ${esc(d.frontLabel || "FRONT")}</text>`;
+    s += `<text id="${id}-rt" x="540" y="${bot + 118}" text-anchor="middle" class="svgt" font-size="48" fill="${C.green}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${r}% ${esc(d.rearLabel || "REAR")}</text></svg>`;
+    js.push(`tl.fromTo("#${id}",{opacity:0,scale:0.8,transformOrigin:"540px ${cy}px"},{opacity:1,scale:1,duration:0.24,ease:"back.out(1.7)"},${T});`);
+    const ts = tAt(d.splitAt, R3(T + 0.6));
+    js.push(`tl.set("#${id}-ft",{opacity:1},${ts});tl.set("#${id}-rt",{opacity:1},${R3(ts + 0.25)});`);
+    js.push(`tl.fromTo("#${id}-fs",{strokeDashoffset:0},{strokeDashoffset:-120,duration:${R3(Math.max(0.5, t1 - T))},ease:"none"},${T});`);
+    cue("click", ts);
+    return { html: s, js };
+  }
+  if (d.type === "slots") {
+    // numbered boxes in a row (gear count, ratings); steps light one box
+    const n = d.count ?? 6, bw = 108, gap = 22, x0 = 540 - (n * bw + (n - 1) * gap) / 2, yy = d.y ?? cy - bw / 2;
+    let s = `<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    for (let k = 0; k < n; k++) s += `<g><rect id="${id}-s${k}" x="${x0 + k * (bw + gap)}" y="${yy}" width="${bw}" height="${bw}" rx="14" fill="#3a3a3a" stroke="#0b0b0b" stroke-width="8"/><text x="${x0 + k * (bw + gap) + bw / 2}" y="${yy + bw * 0.7}" text-anchor="middle" class="svgt" font-size="64" fill="#fff" stroke="#0b0b0b" stroke-width="6" paint-order="stroke">${(d.labels || [])[k] ?? k + 1}</text></g>`;
+    s += `</svg>`;
+    js.push(`tl.fromTo("#${id}",{opacity:0,y:30},{opacity:1,y:0,duration:0.2,ease:"power3.out"},${T});`);
+    let last = null;
+    for (const st of d.steps || []) {
+      const ts = tAt(st.at, T);
+      if (last !== null && !st.keep) js.push(`tl.set("#${id}-s${last}",{attr:{fill:"#3a3a3a"}},${ts});`);
+      js.push(`tl.set("#${id}-s${st.idx}",{attr:{fill:"${C[st.color || "green"]}"}},${ts});`); last = st.idx;
+      cue(st.sfx ?? "click", ts);
+    }
+    return { html: s, js };
+  }
+  if (d.type === "vs") {
+    // two columns compared: [{title, sub, value, color, img}] ; values reveal at valueAt
+    const cols = d.cols; let html = `<div class="ov full" id="${id}">`;
+    cols.forEach((c, k) => {
+      const cx = k === 0 ? 290 : 790;
+      html += `<div class="vscol" id="${id}-c${k}" style="left:${cx - 240}px;top:${cy - 250}px">`;
+      html += textSpan(`${id}-t${k}`, esc(c.title.toUpperCase()), C[c.color || "yellow"], fitSize(c.title, 84));
+      if (c.sub) html += textSpan(`${id}-u${k}`, esc(c.sub.toUpperCase()), C[c.subColor || "blue"], 46);
+      if (c.img) html += `<div class="vsimg"><img src="${esc(c.img)}" alt=""/></div>`;
+      if (c.value) html += `<div class="vsval" id="${id}-v${k}">${textSpan(`${id}-vt${k}`, esc(c.value.toUpperCase()), C[c.valueColor || "blue"], fitSize(c.value, 80))}</div>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+    js.push(`tl.set("#${id}",{opacity:1},${T});`);
+    cols.forEach((c, k) => {
+      js.push(`tl.fromTo("#${id}-c${k}",{opacity:0,x:${k ? 160 : -160}},{opacity:1,x:0,duration:0.22,ease:"power3.out"},${R3(T + k * 0.18)});`);
+      if (c.value) { const tv = tAt(c.valueAt ?? d.valueAt, R3(T + 0.5 + k * 0.2)); js.push(`tl.fromTo("#${id}-v${k}",{opacity:0,scale:0.4},{opacity:1,scale:1,duration:0.2,ease:"back.out(2)"},${tv});`); cue("pop", tv); }
+    });
+    return { html, js };
+  }
+  if (d.type === "grid") {
+    // 2-4 images with labels (platform siblings, rivals): items:[{src,label,at}]
+    const it = d.items; const n = it.length; const pos = n === 2 ? [[290, cy], [790, cy]] : n === 3 ? [[290, cy - 120], [790, cy - 120], [540, cy + 150]] : [[290, cy - 130], [790, cy - 130], [290, cy + 150], [790, cy + 150]];
+    let html = `<div class="ov full" id="${id}">`;
+    it.forEach((g, k) => { html += `<div class="gcell" id="${id}-g${k}" style="left:${pos[k][0] - 240}px;top:${pos[k][1] - 140}px"><div class="gimg"><img src="${esc(g.src)}" alt=""/></div>${textSpan(`${id}-gl${k}`, esc((g.label || "").toUpperCase()), C[g.color || "yellow"], fitSize(g.label || "", 44))}</div>`; });
+    html += `</div>`;
+    js.push(`tl.set("#${id}",{opacity:1},${T});`);
+    it.forEach((g, k) => { const tg = tAt(g.at, R3(T + k * 0.3)); js.push(`tl.fromTo("#${id}-g${k}",{opacity:0,scale:0.5},{opacity:1,scale:1,duration:0.22,ease:"back.out(1.8)"},${tg});`); if (k) cue("pop", tg); });
+    return { html, js };
+  }
+  if (d.type === "relation") {
+    // A  ->  B (owner -> brand, old -> new)
+    const a = d.a, b = d.b; let html = `<div class="ov full" id="${id}">`;
+    html += `<div class="gcell" id="${id}-a" style="left:70px;top:${cy - 130}px"><div class="gimg sm"><img src="${esc(a.src)}" alt=""/></div></div>`;
+    html += `<svg class="abs full" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-ar" d="M450 ${cy} L620 ${cy}" stroke="${C[d.color || "green"]}" stroke-width="14" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-ah" d="M590 ${cy - 26} L624 ${cy} L590 ${cy + 26}" stroke="${C[d.color || "green"]}" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0"/></svg>`;
+    html += `<div class="gcell" id="${id}-b" style="left:${1080 - 70 - 480}px;top:${cy - 130}px"><div class="gimg sm"><img src="${esc(b.src)}" alt=""/></div></div></div>`;
+    const tb = tAt(d.bAt, R3(T + 0.45));
+    js.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-a",{opacity:0,x:-200},{opacity:1,x:0,duration:0.22,ease:"power3.out"},${T});`);
+    js.push(`tl.fromTo("#${id}-ar",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.2},${R3(tb - 0.2)});tl.set("#${id}-ah",{opacity:1},${tb});`);
+    js.push(`tl.fromTo("#${id}-b",{opacity:0,x:200},{opacity:1,x:0,duration:0.22,ease:"power3.out"},${tb});`);
+    cue("whoosh", tb);
+    return { html, js };
+  }
+  if (d.type === "cyl") {
+    // engine banks: banks:[n,n] circles in columns; colours per bank; angle label optional
+    const banks = d.banks || [3, 3]; const cols = d.colors || ["blue", "green"]; const r = d.r ?? 40; const SP = Math.min(100, 440 / Math.max(...banks));
+    let s = `<svg class="ov full" id="${id}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    if (d.block !== false) s += `<rect x="${540 - banks.length * 75 - 30}" y="${cy - (Math.max(...banks) * SP) / 2 - 40 + (d.stagger ? 10 : 0)}" width="${banks.length * 150 + 60}" height="${Math.max(...banks) * SP + 80}" rx="26" fill="#8f8f8f" stroke="#0b0b0b" stroke-width="10"/>`;
+    banks.forEach((n, bi) => {
+      const x = 540 - ((banks.length - 1) * 150) / 2 + bi * 150;
+      for (let k = 0; k < n; k++) { const yy = cy - ((n - 1) * SP) / 2 + k * SP + (d.stagger ? (bi % 2 ? 30 : -10) : 0); s += `<circle id="${id}-c${bi}-${k}" cx="${x}" cy="${yy}" r="${r}" fill="${C[cols[bi % cols.length]]}" stroke="#0b0b0b" stroke-width="9"/>`; }
+    });
+    s += `</svg>`;
+    js.push(`tl.set("#${id}",{opacity:1},${T});`);
+    let k2 = 0; banks.forEach((n, bi) => { for (let k = 0; k < n; k++) js.push(`tl.fromTo("#${id}-c${bi}-${k}",{scale:0,transformOrigin:"50% 50%"},{scale:1,duration:0.16,ease:"back.out(2.4)"},${R3(T + 0.05 * k2++)});`); });
+    return { html: s, js };
+  }
+  if (d.type === "flow") {
+    // in -> component -> out arrows (intercooler, intake): red in, blue out, centre image optional
+    let html = `<div class="ov full" id="${id}">`;
+    if (d.src) html += `<div class="gcell" id="${id}-m" style="left:300px;top:${cy - 90}px"><div class="gimg sm"><img src="${esc(d.src)}" alt=""/></div></div>`;
+    html += `<svg class="abs full" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path id="${id}-i" d="M40 ${cy} L270 ${cy}" stroke="${C.red}" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/><path id="${id}-o" d="M810 ${cy} L1040 ${cy}" stroke="${C.blue}" stroke-width="12" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg></div>`;
+    js.push(`tl.set("#${id}",{opacity:1},${T});tl.fromTo("#${id}-i",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.35},${T});tl.fromTo("#${id}-o",{strokeDashoffset:1},{strokeDashoffset:0,duration:0.35},${R3(T + 0.4)});`);
+    if (d.src) js.push(`tl.fromTo("#${id}-m",{opacity:0,scale:0.6},{opacity:1,scale:1,duration:0.2,ease:"back.out(2)"},${T});`);
+    return { html, js };
+  }
+  throw new Error(`unknown diagram type: ${d.type}`);
+}
+
+// ---------------------------------------------------------------- captions (one red word, measured style)
+const UNIT = /^(hp|bhp|ps|kw|kg|lbs?|lb-ft|nm|rpm|mph|km\/h|kph|sec|seconds?|s|l|litres?|liters?|%|cc|v6|v8|v10|v12|bar|psi|л\.?с\.?|кг|нм|км\/ч|об\/мин|сек(унд[аы]?)?|л)$/i;
+const capGroups = [];
+for (let i = 0; i < words.length; i++) {
+  const w = words[i];
+  let text = w.text.replace(/^[^\p{L}\p{N}£$€]+|[^\p{L}\p{N}%+?!]+$/gu, "");
+  let end = w.end, j = i;
+  // number + unit -> one caption ("332 LB-FT", "5.2 SECONDS")
+  if (/\d/.test(text) && words[i + 1] && UNIT.test(words[i + 1].text.replace(/[^\p{L}\p{N}%\/-]+/gu, "")) && words[i + 1].start - w.end < 0.25) {
+    text += " " + words[i + 1].text.replace(/[^\p{L}\p{N}%\/-]+$/gu, ""); end = words[i + 1].end; j = i + 1;
+  }
+  if (!text) continue;
+  capGroups.push({ text: text.toUpperCase(), start: w.start, end }); i = j;
+}
+const capHTML = [], capJS = [];
+capGroups.forEach((g, k) => {
+  const next = capGroups[k + 1];
+  const start = r3(Math.max(0.05, g.start - 0.02));
+  let stop = next ? Math.min(next.start - 0.02, g.end + 0.6) : Math.min(DUR, g.end + 0.6);
+  if (next && next.start - g.end < 0.6) stop = next.start - 0.02; // continuous speech: hold until the next word
+  const dur = r3(Math.max(0.08, stop - start));
+  const fs = fitSize(g.text, 92);
+  const id = `cw${k}`;
+  capHTML.push(`<div class="clip cap" id="${id}" data-start="${start}" data-duration="${dur}" data-track-index="2"><div class="capin" id="${id}-i">${textSpan(id + "-t", esc(g.text), C.red, fs)}</div></div>`);
+  capJS.push(`tl.fromTo("#${id}-i",{scale:1.14},{scale:1,duration:0.08,ease:"power2.out"},${start});`);
+});
+
+// ---------------------------------------------------------------- narrator (shots, mouth from VO envelope, blinks, gestures)
+const narr = edit.narrator || { type: "svg" };
+const SHOT = {
+  // x,y = translation of the 600x1100 narrator box (its top-left at 240,1010 in wide), s = scale, r = rotation
+  wide: { x: 0, y: 0, s: 0.78, r: 0 },
+  medium: { x: 0, y: 70, s: 1.12, r: 0 },
+  intro: { x: -70, y: 60, s: 1.55, r: -9 },
+  close: { x: 150, y: 130, s: 2.5, r: -26 },
+  hidden: { x: 0, y: 1200, s: 0.78, r: 0 },
+  ...(edit.narratorShots || {}),
+};
+if (!shots.length || shots[0].t > 0.01) shots.unshift({ t: 0, shot: "intro" });
+const narJS = [];
+shots.sort((a, b) => a.t - b.t).forEach((s) => {
+  const v = SHOT[s.shot] || SHOT.wide;
+  narJS.push(`tl.set("#nar-cam",{x:${v.x},y:${v.y},scale:${v.s},rotation:${v.r}},${r3(s.t)});`);
+});
+// subtle idle sway (acting, not a pulse): +-1.2 deg every ~2.4 s, seeded
+for (let t = 0; t < DUR; t += 2.4) narJS.push(`tl.to("#nar-body",{rotation:${r3((rnd() - 0.5) * 2.4)},duration:2.4,ease:"sine.inOut"},${r3(t)});`);
+let mouthHTML = "";
+if (narr.type !== "none") {
+  const e = vo.env; const step = 1 / vo.fps;
+  const hi = Math.max(...e.slice().sort((a, b) => b - a).slice(0, Math.max(1, Math.floor(e.length * 0.1))));
+  let state = "closed";
+  e.forEach((db, k) => {
+    const rel = db - hi;
+    const ns = rel > -9 ? "wide" : rel > -22 ? "open" : "closed";
+    if (ns !== state) {
+      narJS.push(`tl.set(["#n-mouth-closed","#n-mouth-open","#n-mouth-wide"],{opacity:0},${r3(k * step)});tl.set("#n-mouth-${ns}",{opacity:1},${r3(k * step)});`);
+      state = ns;
+    }
+  });
+  for (let t = 1.7 + rnd() * 2; t < DUR; t += 2.6 + rnd() * 2.2) narJS.push(`tl.set("#n-eyes-open",{opacity:0},${r3(t)});tl.set("#n-eyes-shut",{opacity:1},${r3(t)});tl.set("#n-eyes-open",{opacity:1},${r3(t + 0.13)});tl.set("#n-eyes-shut",{opacity:0},${r3(t + 0.13)});`);
+  // gestures: change arm pose on some page cuts
+  pages.forEach((p, k) => {
+    if (k === 0) return;
+    const pose = rnd();
+    const lu = pose < 0.35, rh = pose > 0.55;
+    narJS.push(`tl.set("#n-arm-l-down",{opacity:${lu ? 0 : 1}},${p.t0});tl.set("#n-arm-l-up",{opacity:${lu ? 1 : 0}},${p.t0});tl.set("#n-arm-r-down",{opacity:${rh ? 0 : 1}},${p.t0});tl.set("#n-arm-r-hip",{opacity:${rh ? 1 : 0}},${p.t0});`);
+  });
+}
+let narratorInner = "";
+if (narr.type === "svg") narratorInner = fs.readFileSync(path.join(DIR, narr.src || "assets/narrator/narrator.svg"), "utf8").replace(/<\?xml[^>]*>/, "");
+else if (narr.type === "image") narratorInner = `<img src="${esc(narr.src)}" style="width:600px;height:1100px;object-fit:contain;object-position:bottom" alt=""/>`;
+else if (narr.type === "video") narratorInner = `<video id="nar-vid" class="clip" data-start="0" data-duration="${DUR}" muted playsinline src="${esc(narr.src)}" style="width:600px;height:1100px;object-fit:contain"></video>`;
+
+// ---------------------------------------------------------------- write files
+const FONT = `@font-face{font-family:"Garage";src:url("assets/fonts/luckiestguy-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC,U+2122;}
+@font-face{font-family:"Garage";src:url("assets/fonts/rubik900-cyrillic.woff2") format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:"GarageAlt";src:url("assets/fonts/rubik900-latin.woff2") format("woff2");}`;
+const TEXTCSS = `.t{font-family:"Garage","GarageAlt",sans-serif;line-height:1;white-space:nowrap;letter-spacing:0.01em;paint-order:stroke fill;text-transform:uppercase;display:inline-block}
+.svgt{font-family:"Garage","GarageAlt",sans-serif}`;
+
+function sceneFile(id, css, html, js, extra = "") {
+  return `<template>
+  <style>
+    ${FONT}
+    #root{position:absolute;inset:0;overflow:hidden}
+    ${TEXTCSS}
+    ${css}
+  </style>
+  <div id="root" data-composition-id="${id}" data-width="${W}" data-height="${H}" data-layout-allow-overflow>
+${html}
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+${js.map((l) => "    " + l).join("\n")}
+    ${extra}
+    window.__timelines["${id}"] = tl;
+  </script>
+</template>
+`;
+}
+fs.mkdirSync(path.join(DIR, "compositions"), { recursive: true });
+const stageCss = `.page{position:absolute;inset:0}
+.line{position:absolute;left:0;width:${W}px;text-align:center;opacity:0}
+.line .t.rel{position:relative}
+.ch{display:none}.cur{opacity:0;margin-left:0.04em}
+.shine{position:absolute;left:0;top:0;color:transparent;-webkit-text-stroke:0!important;text-shadow:none!important;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);background-size:260% 100%;background-position:130% 0;-webkit-background-clip:text;background-clip:text}
+.hero,.part{position:absolute;opacity:0;display:flex;align-items:center;justify-content:center}
+.push{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.hero img,.part img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 18px 14px rgba(0,0,0,.28))}
+.lab{position:absolute;text-align:center;opacity:0}
+.abs{position:absolute;overflow:visible}.abs.full{left:0;top:0;width:${W}px;height:${H}px}
+.ov{position:absolute;opacity:0;overflow:visible}.ov.full{left:0;top:0;width:${W}px;height:${H}px}
+.bar{position:absolute;height:16px;border-radius:8px;background:rgba(40,40,40,.55);opacity:0;overflow:hidden}
+.bar .fill{width:100%;height:100%;transform-origin:0 50%;border-radius:8px}
+.wave{position:absolute;height:110px;opacity:0}.wave i{position:absolute;bottom:0;width:12px;height:110px;border-radius:6px;background:${C.blue};transform-origin:50% 50%;top:0}
+.vscol{position:absolute;width:480px;display:flex;flex-direction:column;align-items:center;gap:10px;opacity:0}
+.vsimg{width:440px;height:260px;display:flex;align-items:center;justify-content:center}.vsimg img{max-width:100%;max-height:100%;object-fit:contain}
+.vsval{margin-top:6px}
+.gcell{position:absolute;width:480px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gimg{width:470px;height:250px;display:flex;align-items:center;justify-content:center}.gimg.sm{width:400px;height:180px}
+.gimg img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 12px 10px rgba(0,0,0,.25))}`;
+fs.writeFileSync(path.join(DIR, "compositions/stage.html"), sceneFile("stage", stageCss, stageHTML.join("\n"), stageJS));
+fs.writeFileSync(path.join(DIR, "compositions/captions.html"), sceneFile("captions",
+  `.cap{position:absolute;left:0;top:${CAP_Y - 60}px;width:${W}px;height:120px}.capin{width:100%;height:100%;display:flex;align-items:center;justify-content:center}`,
+  capHTML.join("\n"), capJS));
+fs.writeFileSync(path.join(DIR, "compositions/narrator.html"), sceneFile("narrator",
+  `#nar-cam{position:absolute;left:240px;top:1010px;width:600px;height:1100px;transform-origin:50% 8%}#nar-body{width:100%;height:100%;transform-origin:50% 95%}#nar-body svg{width:600px;height:1100px}`,
+  `    <div id="nar-cam"><div id="nar-body">${narratorInner}</div></div>`, narJS));
+
+// audio
+const audioTags = [];
+audioTags.push(`<audio id="vo" class="clip" data-start="0" data-duration="${DUR}" data-track-index="10" data-volume="${edit.audio.voVolume ?? 1}" src="${esc(edit.audio.voiceover)}"></audio>`);
+if (edit.audio.music) {
+  const mv = edit.audio.musicVolume ?? 0.1;
+  audioTags.push(`<audio id="music" class="clip" data-start="0" data-duration="${DUR}" data-track-index="11" data-volume="${mv}" data-fade-in="0.3" data-fade-out="1.2" data-media-start="${edit.audio.musicStart ?? 0}" src="${esc(edit.audio.music)}"></audio>`);
+}
+// budget: refs carry 14-21 effects a minute. Keep the most important ones, spaced >= 0.9 s
+const PRIO = { impact: 6, riser: 5, whoosh: 4, ding: 4, pop: 3, swish: 2, click: 1, type: 0 };
+const budget = Math.round((edit.audio.sfxPerMin ?? 19) * DUR / 60);
+const kept = [];
+for (const c of [...sfxCues].sort((a, b) => (PRIO[b.kind] - PRIO[a.kind]) || (a.t - b.t))) {
+  if (kept.length >= budget && c.kind !== "impact") continue;
+  if (c.kind !== "impact" && kept.some((k) => Math.abs(k.t - c.t) < 0.9)) continue;
+  kept.push(c);
+}
+sfxCues.length = 0; sfxCues.push(...kept);
+sfxCues.sort((a, b) => a.t - b.t).forEach((c, k) => {
+  const list = LIB[c.kind]; rot[c.kind] = ((rot[c.kind] ?? -1) + 1) % list.length; const f = list[rot[c.kind]];
+  const pk = peakOf(f);
+  const st = r3(Math.max(0, c.t + 1 / FPS - pk.peak)); // peak lands one frame after the picture
+  audioTags.push(`<audio id="sfx${k}" class="clip" data-start="${st}" data-duration="${r3(Math.min(pk.duration, DUR - st))}" data-track-index="${12 + (k % 2)}" data-volume="${SFXVOL[c.kind]}" src="${esc(f)}"></audio>`);
+});
+
+const vars = [
+  { id: "color-yellow", type: "color", label: "Title yellow", default: C.yellow },
+  { id: "color-red", type: "color", label: "Caption red", default: C.red },
+];
+const index = `<!doctype html>
+<html lang="en" data-resolution="portrait" data-composition-variables='${JSON.stringify(vars)}'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=${W}, height=${H}" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      *{margin:0;padding:0;box-sizing:border-box}
+      html,body{width:${W}px;height:${H}px;overflow:hidden;background:#e6e6e6}
+      #bg{position:absolute;left:0;top:0;width:${W}px;height:${H}px;object-fit:cover}
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="${DUR}" data-width="${W}" data-height="${H}">
+      <img id="bg" class="clip" data-start="0" data-duration="${DUR}" data-track-index="0" src="${esc(edit.style?.background || "assets/bg/studio-grey.png")}" style="z-index:1" alt="" />
+      <div id="narrator" data-composition-id="narrator" data-composition-src="compositions/narrator.html" data-start="0" data-duration="${DUR}" data-track-index="3" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:2"${narr.type === "none" ? " data-hidden" : ""}></div>
+      <div id="stage" data-composition-id="stage" data-composition-src="compositions/stage.html" data-start="0" data-duration="${DUR}" data-track-index="1" data-track-kind="graphics" data-width="${W}" data-height="${H}" style="z-index:3"></div>
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="${DUR}" data-track-index="2" data-track-kind="captions" data-width="${W}" data-height="${H}" style="z-index:4"></div>
+      ${audioTags.join("\n      ")}
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
+`;
+fs.writeFileSync(path.join(DIR, "index.html"), index);
+const report = { duration: DUR, pages: pages.length, captions: capGroups.length, sfx: sfxCues.length, sfxPerMin: r3(sfxCues.length / (DUR / 60)), avgPage: r3(DUR / Math.max(1, pages.length)) };
+fs.writeFileSync(path.join(DIR, "build-report.json"), JSON.stringify({ ...report, cues: sfxCues }, null, 2));
+console.log(JSON.stringify(report));
