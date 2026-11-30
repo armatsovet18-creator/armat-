@@ -375,13 +375,13 @@
       "dy": -260
      },
      {
-      "at": "leben",
+      "at": "so einem",
       "fx": 0.5,
       "fy": 0.17,
       "z": 2.6,
       "dy": -180,
-      "dur": 0.85,
-      "ease": "power3.inOut",
+      "dur": 1.05,
+      "ease": "power2.inOut",
       "sfx": "whoosh"
      },
      {
@@ -1409,7 +1409,7 @@
    "in": "zoomIn",
    "lines": [
     {
-     "text": "mal [ehrlich]:",
+     "text": "mal [ehrlich:]",
      "color": "white",
      "emColor": "yellow",
      "size": "l",

@@ -121,7 +121,7 @@ const allSfx = [...new Set(Object.values(LIB).flat())];
 const PEAKS = allSfx.length ? JSON.parse(execFileSync("python3", [PY, "peaks", ...allSfx.map((f) => path.join(DIR, f))]).toString()) : {};
 const peakOf = (f) => ({ peak_rms_db: SFXINFO[f]?.peak_rms_db ?? -20, ...(PEAKS[path.join(DIR, f)] || { peak: 0, duration: 0.5 }) });
 // where each kind's hit sits relative to the voice's typical level (measured on the C43 mix)
-const TARGET = { whoosh: -9, swish: -12, pop: -7.5, click: -11, type: -15, impact: 1, ding: -6, riser: -7, shift: -6, engine: -5, ...(edit.audio.sfxTarget || {}) };
+const TARGET = { whoosh: -9, swish: -12, pop: -7.5, click: -11, type: -15, impact: -2, ding: -6, riser: -7, shift: -6, engine: -5, ...(edit.audio.sfxTarget || {}) };
 const volumeOf = (f, kind) => {
   if (edit.audio.sfxVolume?.[kind] !== undefined) return edit.audio.sfxVolume[kind]; // explicit override
   const v = Math.pow(10, (vo.speech_db + TARGET[kind] + (edit.audio.sfxGain ?? 0) - peakOf(f).peak_rms_db) / 20);
