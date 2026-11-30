@@ -1,0 +1,6 @@
+{
+  "type": "image",
+  "src": "assets/narrator/hero_mechanic.png",
+  "face": { "mouth": [292, 305, 64], "eyes": [[227.5, 235.2, 9.5], [344.6, 226.3, 9.5]], "skin": "#f4f4f4", "line": 6 },
+  "note": "The user's own host character (mechanic). Default narrator for every video. Face coordinates are pixels of hero_mechanic.png (512x1522, trimmed); the builder draws a talking mouth and eyelids over them."
+}

@@ -70,6 +70,30 @@ def speechiness(path):
     return float((e < np.percentile(e, 90) - 15).mean())
 
 
+def trim_alpha(path, pad=16):
+    """Cut-outs (PNG with transparency) are cropped to their opaque content + pad, so heroes fill their box.
+    Photos without transparency are left as they are (they become `card` heroes). Returns a short note."""
+    if not path.lower().endswith(".png"):
+        return ""
+    info = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,pix_fmt",
+                           "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip().split(",")
+    if len(info) < 3 or "a" not in info[2]:
+        return "photo, no transparency -> card"
+    w, h = int(info[0]), int(info[1])
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(h, w, 4)
+    ys, xs = np.where(a[..., 3] > 10)
+    if not len(xs):
+        return "fully transparent?!"
+    x0, x1, y0, y1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1), max(0, ys.min() - pad), min(h, ys.max() + pad + 1)
+    if (x1 - x0) * (y1 - y0) > 0.97 * w * h:
+        return "cut-out"
+    crop = np.ascontiguousarray(a[y0:y1, x0:x1])
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{x1 - x0}x{y1 - y0}", "-i", "-",
+                    "-frames:v", "1", path], input=crop.tobytes(), check=True)
+    return f"cut-out, trimmed {w}x{h} -> {x1 - x0}x{y1 - y0}"
+
+
 def docx_to_txt(p):
     t = zipfile.ZipFile(p).read("word/document.xml").decode("utf8")
     t = re.sub(r"</w:p>", "\n", t)
@@ -102,7 +126,9 @@ def main(video, srcs):
         b = os.path.basename(full)
         if IMG.search(b):
             dst = unique(os.path.join(video, "assets/img", safe(b)))
-            shutil.copy2(full, dst); report["img"].append(os.path.relpath(dst, video))
+            shutil.copy2(full, dst)
+            note = trim_alpha(dst)
+            report["img"].append(os.path.relpath(dst, video) + (f"  ({note})" if note else ""))
         elif TXT.search(b):
             dst = unique(os.path.join(video, "input", safe(b)))
             shutil.copy2(full, dst)

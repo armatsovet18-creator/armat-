@@ -199,6 +199,10 @@ def _speakable(core, lang):
     """How a human/TTS voice says a written token: acronyms letter by letter, model codes split."""
     say = SPOKEN.get(lang, {}).get(core.lower(), core)
     out = []
+    # engine/part codes with a 2+ letter prefix are read digit by digit: EA888 -> "E A 8 8 8", EA211, OM642
+    m = re.fullmatch(r"([A-Za-z]{2,4})(\d{2,4})", say)
+    if m:
+        return " ".join(list(m.group(1).upper())) + " " + " ".join(m.group(2))
     for part in re.split(r"[-/]", say):
         for chunk in re.findall(r"\d+(?:[.,]\d+)?|[^\W\d_]+", part):
             if chunk.isupper() and 2 <= len(chunk) <= 4 and lang != "ru":
@@ -257,6 +261,19 @@ def dtw_align(script, audio, lang="de", speed=165):
                 out[q]["start"] = round(g(bounds[q][0]), 3); out[q]["end"] = round(g(bounds[q][1]), 3)
             out[a]["start"] = round(max(out[a]["start"], S), 3); out[k]["end"] = round(ps, 3)
         a, S = k + 1, pe
+    # a real pause never sits inside a word: move the word to the side of the pause that holds most of it
+    for ps, pe in P:
+        for k, wd in enumerate(out):
+            if wd["start"] + 0.05 < ps and pe < wd["end"] - 0.05:
+                if wd["end"] - pe > ps - wd["start"]:   # mostly after the pause: the word starts when speech resumes
+                    wd["start"] = round(pe, 3)
+                    if k and out[k - 1]["end"] > ps:
+                        out[k - 1]["end"] = round(ps, 3)
+                else:                                   # mostly before: it ends where the pause begins
+                    wd["end"] = round(ps, 3)
+                    if k + 1 < len(out) and out[k + 1]["start"] < pe:
+                        out[k + 1]["start"] = round(pe, 3)
+                break
     for k in range(1, len(out)):  # monotonic, no zero-length words
         out[k]["start"] = max(out[k]["start"], out[k - 1]["start"] + 0.04)
         out[k - 1]["end"] = max(out[k - 1]["end"], out[k - 1]["start"] + 0.04)

@@ -54,7 +54,13 @@ function at(spec, fallback, advance = false) {
   for (let i = 0; i < words.length; i++) {
     if (words[i].start + 1e-6 < cursor) continue;
     let ok = true;
-    for (let k = 0; k < toks.length; k++) if (!words[i + k] || norm(words[i + k].text) !== toks[k]) { ok = false; break; }
+    for (let k = 0; k < toks.length; k++) {
+      const wd = words[i + k]; if (!wd) { ok = false; break; }
+      const wn = norm(wd.text);
+      // a hyphenated word may be named by its first part: "4MOTION" finds "4MOTION-Allradantrieb"
+      const hy = wd.text.includes("-") && wn.startsWith(toks[k]) && norm(wd.text.split("-")[0]) === toks[k];
+      if (wn !== toks[k] && !hy) { ok = false; break; }
+    }
     if (ok) { if (advance) cursor = words[i].start; return words[i].start + off; }
   }
   throw new Error(`edit.json: phrase not found after ${cursor.toFixed(2)}s: "${spec}"`);
@@ -294,7 +300,7 @@ pagesIn.forEach((p, pi) => {
         stageJS.push(`tl.fromTo("#${sid}",{x:${Math.round(sx)},opacity:0.9},{x:${Math.round(ex)},opacity:0,duration:${r3(enterDur + 0.25)},ease:"power2.out"},${d0});`);
       }
     }
-    inner.push(`${whipF}<div class="hero${h.card ? " card" : ""}" id="${id}" style="left:${left}px;top:${top}px;width:${box[0]}px;height:${box[1]}px${whipF ? `;filter:url(#${id}-wf)` : ""}"><div class="push" id="${id}-p"><img id="${id}-img" src="${esc(h.src)}" alt=""/>${extra}</div></div>`);
+    inner.push(`${whipF}<div class="hero${h.card ? " card" : ""}" id="${id}" style="left:${left}px;top:${top}px;width:${box[0]}px;height:${box[1]}px${whipF ? `;filter:url(#${id}-wf)` : ""}"><div class="push" id="${id}-p"><img id="${id}-img" src="${esc(h.src)}" alt=""${h.card ? " data-layout-allow-occlusion" : ""}/>${extra}</div></div>`);
     const E = {
       pop: `tl.fromTo("#${id}",{opacity:0,scale:0.55},{opacity:1,scale:1,duration:0.24,ease:"back.out(1.9)"},${T});`,
       popin: `tl.fromTo("#${id}",{opacity:1,scale:0.82},{opacity:1,scale:1,duration:0.26,ease:"back.out(2.2)"},${T});`,
@@ -386,6 +392,7 @@ pagesIn.forEach((p, pi) => {
     } else if (it.part) {
       // a part/accessory flying onto the hero (engine upgrades, icons): x,y = centre on canvas
       const id = nid(`${pid}-pt`); const pw = it.part.w ?? 300, ph = it.part.h ?? pw;
+      if (it.part.img) { const [px, py] = ptOn(heroAt(T).rect, it.part.img[0], it.part.img[1]); it.part.x = px; it.part.y = py; } // pinned to the picture (a sign on the roof)
       inner.push(`<div class="part" id="${id}" style="left:${Math.round((it.part.x ?? 540) - pw / 2)}px;top:${Math.round((it.part.y ?? 690) - ph / 2)}px;width:${pw}px;height:${ph}px"><img src="${esc(it.part.src)}" alt=""/></div>`);
       const d = it.part.from || "top";
       const from = { top: "y:-900", bottom: "y:900", left: "x:-900", right: "x:900", pop: "scale:0.2" }[d] || "y:-900";
@@ -450,7 +457,8 @@ pagesIn.forEach((p, pi) => {
       let [x, y2] = g.img ? ptOn(heroAt(T).rect, g.img[0], g.img[1]) : [g.x ?? 540, g.y ?? 690];
       x += g.dx ?? 0; y2 += g.dy ?? 0;
       const fs = fitSize(g.text, g.size ?? 46);
-      inner.push(`<div class="lab" id="${id}" style="left:${Math.round(x - 300)}px;top:${Math.round(y2 - fs * 0.6)}px;width:600px">${textSpan(id + "t", esc(g.text.toUpperCase()), col, fs)}</div>`);
+      // tags are meant to sit on top of pictures: mark the layering as intentional for the layout audit
+      inner.push(`<div class="lab" id="${id}" data-layout-allow-occlusion style="left:${Math.round(x - 300)}px;top:${Math.round(y2 - fs * 0.6)}px;width:600px">${textSpan(id + "t", esc(g.text.toUpperCase()), col, fs)}</div>`);
       stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.3,rotation:${g.rot ?? 0}},{opacity:1,scale:1,rotation:${g.rot ?? 0},duration:0.22,ease:"back.out(2.4)"},${T});`);
       if (g.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(g.until))});`);
       cue(it.sfx ?? "pop", T);
@@ -475,6 +483,35 @@ pagesIn.forEach((p, pi) => {
       stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.2},{opacity:1,scale:1,duration:0.3,ease:"back.out(1.8)"},${r3(T + 0.1)});`);
       if (l.until) stageJS.push(`tl.set(["#${id}","#${id}-pt"],{opacity:0},${r3(at(l.until))});`);
       cue(it.sfx ?? "whoosh", T);
+    } else if (it.subscribe) {
+      // call to action: a sticker button pops in, a cartoon hand slides in and taps it, the button flips to "done"
+      const c = it.subscribe; const id = nid(`${pid}-cta`); const bx = c.x ?? 540, by = c.y ?? 870;
+      const txt = esc((c.text || "Abonnieren").toUpperCase()), done = esc((c.done || "Abonniert").toUpperCase());
+      const fsz = Math.min(76, Math.floor(470 / Math.max(1, [...(c.text || "Abonnieren")].length * CHARW)));
+      const bell = `<svg viewBox="0 0 60 60" width="62" height="62"><g id="${id}-bell" style="transform-origin:30px 8px"><path d="M30 6c-11 0-17 9-17 19v10l-6 8h46l-6-8V25C47 15 41 6 30 6z" fill="#fff" stroke="#0b0b0b" stroke-width="5" stroke-linejoin="round"/><circle cx="30" cy="50" r="6" fill="#fff" stroke="#0b0b0b" stroke-width="5"/></g></svg>`;
+      inner.push(`<div class="cta" id="${id}" style="left:${bx - 330}px;top:${by - 75}px"><div class="cta-b" id="${id}-b"><div class="cta-on" id="${id}-on">${bell}<span class="t" style="font-size:${fsz}px;color:#fff;-webkit-text-stroke:${Math.round(fsz * 0.14)}px #0b0b0b">${txt}</span></div><div class="cta-off" id="${id}-off"><span class="t" style="font-size:${fsz}px;color:#fff;-webkit-text-stroke:${Math.round(fsz * 0.14)}px #0b0b0b">${done}</span></div></div>` +
+        `<svg class="cta-hand" id="${id}-h" viewBox="0 0 120 150" width="150" height="188"><path d="M40 10c0-8 14-8 14 0v52c3-6 14-6 15 2 3-6 14-5 15 3 4-5 14-3 14 6v34c0 22-12 36-34 36s-34-10-42-26L8 92c-4-8 6-15 13-8l19 20V10z" fill="#fff" stroke="#0b0b0b" stroke-width="7" stroke-linejoin="round"/><path d="M54 64v22M69 66v20M84 69v18" stroke="#0b0b0b" stroke-width="5" stroke-linecap="round"/></svg></div>`);
+      const tc = r3(at(c.click, T + 1.0));
+      stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.3},{opacity:1,scale:1,duration:0.28,ease:"back.out(2)"},${T});`);
+      stageJS.push(`tl.fromTo("#${id}-h",{x:420,y:260,opacity:1},{x:0,y:0,duration:0.38,ease:"power3.out"},${r3(Math.max(T + 0.2, tc - 0.42))});`);
+      stageJS.push(`tl.fromTo("#${id}-b",{scale:1},{scale:0.9,duration:0.07,ease:"power2.in",immediateRender:false},${tc});tl.fromTo("#${id}-b",{scale:0.9},{scale:1,duration:0.25,ease:"back.out(3)",immediateRender:false},${r3(tc + 0.07)});`);
+      stageJS.push(`tl.fromTo("#${id}-h",{scale:1},{scale:0.88,duration:0.07,yoyo:true,repeat:1,ease:"power1.inOut",immediateRender:false},${tc});`);
+      stageJS.push(`tl.set("#${id}-on",{opacity:0},${r3(tc + 0.05)});tl.set("#${id}-off",{opacity:1},${r3(tc + 0.05)});`);
+      stageJS.push(`tl.fromTo("#${id}-h",{x:0,y:0,opacity:1},{x:360,y:300,opacity:0,duration:0.35,ease:"power2.in",immediateRender:false},${r3(tc + 0.5)});`);
+      stageJS.push(`tl.fromTo("#${id}-bell",{rotation:0},{keyframes:[{rotation:-22,duration:0.08},{rotation:18,duration:0.08},{rotation:-12,duration:0.08},{rotation:0,duration:0.1}]},${r3(T + 0.3)});`);
+      if (c.until) stageJS.push(`tl.to("#${id}",{opacity:0,scale:0.6,duration:0.15,ease:"power2.in"},${r3(at(c.until) - 0.15)});`);
+      cue(it.sfx ?? "pop", T); cue("click", tc, true);
+    } else if (it.bubble) {
+      // speech / thought bubble with dark text (comments, what people think)
+      const b = it.bubble; const id = nid(`${pid}-bb`); const bw = b.w ?? 640, bh = b.h ?? 170;
+      const bx = (b.x ?? 540) - bw / 2, by = (b.y ?? 400) - bh / 2; const tail = b.tail ?? "left";
+      const fsz = Math.min(b.size ?? 64, Math.floor((bw - 70) / Math.max(1, [...b.text].length * CHARW)));
+      const tx = tail === "left" ? bw * 0.22 : bw * 0.78, tdx = tail === "left" ? -30 : 30;
+      const path = `M28 6 H${bw - 28} Q${bw - 6} 6 ${bw - 6} 28 V${bh - 34} Q${bw - 6} ${bh - 12} ${bw - 28} ${bh - 12} H${tx + 26} L${tx + tdx} ${bh + 46} L${tx - 10} ${bh - 12} H28 Q6 ${bh - 12} 6 ${bh - 34} V28 Q6 6 28 6 Z`;
+      inner.push(`<div class="bub" id="${id}" style="left:${bx}px;top:${by}px;width:${bw}px;height:${bh + 50}px"><svg width="${bw}" height="${bh + 50}" viewBox="0 0 ${bw} ${bh + 50}" style="position:absolute;left:0;top:0;overflow:visible"><path d="${path}" fill="#fff" stroke="#0b0b0b" stroke-width="9" stroke-linejoin="round"/></svg><div class="bub-t" style="height:${bh - 12}px"><span class="t" style="font-size:${fsz}px;color:${C[b.color || "ink"] || b.color};-webkit-text-stroke:0">${esc(b.text.toUpperCase())}</span></div></div>`);
+      stageJS.push(`tl.fromTo("#${id}",{opacity:0,scale:0.2,transformOrigin:"${tail === "left" ? "20%" : "80%"} 100%"},{opacity:1,scale:1,duration:0.26,ease:"back.out(2.2)"},${T});`);
+      if (b.until) stageJS.push(`tl.set("#${id}",{opacity:0},${r3(at(b.until))});`);
+      cue(it.sfx ?? "pop", T);
     } else if (it.shake) {
       const k = it.shake === true ? {} : it.shake;
       shake(`#${pid}-cam`, T, k.dur ?? 0.24, k.amp ?? 16, k.rot ?? 1.2);
@@ -538,8 +575,8 @@ function buildDiagram(d, id, T, t0, t1) {
     s += `<line id="${id}-rs" x1="540" y1="${cy + 50}" x2="540" y2="${bot}" stroke="${C.green}" stroke-width="16"/>`;
     s += wheel(320, top) + wheel(760, top) + wheel(320, bot) + wheel(760, bot);
     s += `<rect x="455" y="${cy - 50}" width="170" height="100" rx="14" fill="#9c9c9c" stroke="#0b0b0b" stroke-width="8"/><text x="540" y="${cy + 14}" text-anchor="middle" class="svgt" font-size="36" fill="#FFDD33" stroke="#0b0b0b" stroke-width="6" paint-order="stroke">${esc((d.label || "TORQUE").toUpperCase())}</text>`;
-    s += `<text id="${id}-ft" x="540" y="${top - 82}" text-anchor="middle" class="svgt" font-size="48" fill="${C.blue}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${f}% ${esc(d.frontLabel || "FRONT")}</text>`;
-    s += `<text id="${id}-rt" x="540" y="${bot + 118}" text-anchor="middle" class="svgt" font-size="48" fill="${C.green}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${r}% ${esc(d.rearLabel || "REAR")}</text></svg>`;
+    s += `<text id="${id}-ft" x="540" y="${top - 82}" text-anchor="middle" class="svgt" font-size="48" fill="${C.blue}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${d.pct === false ? "" : f + "% "}${esc(d.frontLabel || "FRONT")}</text>`;
+    s += `<text id="${id}-rt" x="540" y="${bot + 118}" text-anchor="middle" class="svgt" font-size="48" fill="${C.green}" stroke="#0b0b0b" stroke-width="8" paint-order="stroke" opacity="0">${d.pct === false ? "" : r + "% "}${esc(d.rearLabel || "REAR")}</text></svg>`;
     js.push(`tl.fromTo("#${id}",{opacity:0,scale:0.8,transformOrigin:"540px ${cy}px"},{opacity:1,scale:1,duration:0.24,ease:"back.out(1.7)"},${T});`);
     const ts = tAt(d.splitAt, R3(T + 0.6));
     js.push(`tl.set("#${id}-ft",{opacity:1},${ts});tl.set("#${id}-rt",{opacity:1},${R3(ts + 0.25)});`);
@@ -786,7 +823,12 @@ ${js.map((l) => "    " + l).join("\n")}
 `;
 }
 fs.mkdirSync(path.join(DIR, "compositions"), { recursive: true });
-const stageCss = `.page{position:absolute;inset:0}.cam{position:absolute;inset:0;transform-origin:50% 45%}
+const stageCss = `.page{position:absolute;inset:0}
+.cta{position:absolute;width:660px;height:150px;opacity:0}.cta-b{position:absolute;inset:0}
+.cta-on,.cta-off{position:absolute;inset:0;border-radius:75px;border:9px solid #0b0b0b;display:flex;align-items:center;justify-content:center;gap:18px;box-shadow:0 12px 0 #0b0b0b}
+.cta-on{background:#F0302E}.cta-off{background:#8d8d8d;opacity:0}
+.cta-hand{position:absolute;left:400px;top:70px;opacity:0;transform-origin:30% 5%}
+.bub{position:absolute;opacity:0}.bub-t{position:absolute;left:0;top:6px;width:100%;display:flex;align-items:center;justify-content:center}.cam{position:absolute;inset:0;transform-origin:50% 45%}
 .streak{position:absolute;left:0;border-radius:6px;opacity:0;display:block}
 .dust{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(150,145,135,.85) 0%,rgba(150,145,135,.45) 45%,rgba(150,145,135,0) 72%);opacity:0;display:block}
 .wheel{position:absolute;border-radius:50%;background-repeat:no-repeat}

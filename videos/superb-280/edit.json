@@ -1,0 +1,1031 @@
+{
+ "title": "Skoda Superb 280 — der Golf R im Business-Anzug",
+ "words": "words.json",
+ "audio": {
+  "voiceover": "assets/voiceover.mp3",
+  "sfxDir": "assets/sfx",
+  "sfxPerMin": 19
+ },
+ "pages": [
+  {
+   "at": 0,
+   "shot": "intro",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     900,
+     500
+    ],
+    "cy": 690,
+    "push": 1.02
+   },
+   "lines": [
+    {
+     "text": "Das langweiligste",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "langweiligste"
+    },
+    {
+     "text": "Taxi?",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "pop",
+     "at": "Taxi"
+    }
+   ],
+   "add": [
+    {
+     "at": "Taxi",
+     "part": {
+      "src": "assets/img/taxi_sign.png",
+      "img": [
+       0.47,
+       0.035
+      ],
+      "w": 230,
+      "h": 135,
+      "from": "top"
+     }
+    }
+   ]
+  },
+  {
+   "at": "ist aber in Wahrheit",
+   "hero": {
+    "src": "assets/img/golf_r.png",
+    "box": [
+     900,
+     480
+    ],
+    "cy": 690,
+    "enter": "whip",
+    "sweep": "Golf"
+   },
+   "lines": [
+    {
+     "text": "In Wahrheit:",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type"
+    },
+    {
+     "text": "Golf R",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "pop",
+     "at": "Golf"
+    }
+   ],
+   "add": [
+    {
+     "at": "allradgetriebener",
+     "tag": {
+      "text": "4x4",
+      "x": 180,
+      "y": 500,
+      "color": "green",
+      "size": 72,
+      "rot": -8
+     }
+    },
+    {
+     "at": "Business-Anzug",
+     "tag": {
+      "text": "im Business-Anzug",
+      "x": 540,
+      "y": 880,
+      "color": "green",
+      "size": 58,
+      "rot": -3
+     }
+    }
+   ]
+  },
+  {
+   "at": "Das hier ist der Skoda",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_liftback.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 690,
+    "enter": "zoomBlur",
+    "sweep": "280"
+   },
+   "lines": [
+    {
+     "text": "Skoda Superb 280",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Skoda"
+    }
+   ]
+  },
+  {
+   "at": "Der Superb ist das",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     940,
+     520
+    ],
+    "cy": 690,
+    "enter": "slideR"
+   },
+   "lines": [
+    {
+     "text": "Außendienstler-Auto",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "Außendienstler-Auto"
+    }
+   ]
+  },
+  {
+   "at": "ein riesiges",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     940,
+     520
+    ],
+    "cy": 690
+   },
+   "lines": [
+    {
+     "text": "– riesig",
+     "color": "green",
+     "size": "s",
+     "reveal": "shine",
+     "at": "riesiges"
+    },
+    {
+     "text": "– bequem",
+     "color": "green",
+     "size": "s",
+     "reveal": "shine",
+     "at": "bequemes"
+    }
+   ],
+   "add": [
+    {
+     "at": "Autobahnkilometer",
+     "hero": {
+      "src": "assets/img/superb_combi.png",
+      "box": [
+       940,
+       520
+      ],
+      "cy": 690,
+      "enter": "drive",
+      "dust": true
+     }
+    },
+    {
+     "at": "Autobahnkilometer",
+     "line": {
+      "text": "– frisst Autobahn",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Genau so einer kommt",
+   "hero": {
+    "src": "assets/img/superb_liftback.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "slideL"
+   },
+   "lines": [
+    {
+     "text": "Dein Uber",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Uber"
+    }
+   ],
+   "add": [
+    {
+     "at": "kommt",
+     "part": {
+      "src": "assets/img/taxi_sign.png",
+      "img": [
+       0.46,
+       0.06
+      ],
+      "w": 200,
+      "h": 118,
+      "from": "top"
+     }
+    }
+   ]
+  },
+  {
+   "at": "und genau in so einem",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     900,
+     500
+    ],
+    "cy": 650,
+    "enter": "whipR"
+   },
+   "lines": [
+    {
+     "text": "1.300 km",
+     "color": "green",
+     "size": "xl",
+     "reveal": "pop",
+     "at": "1.300"
+    },
+    {
+     "text": "pro Woche",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine",
+     "at": "Woche"
+    }
+   ],
+   "add": [
+    {
+     "at": "1.300",
+     "bar": {
+      "color": "green",
+      "dur": 2.4,
+      "y": 925,
+      "w": 760,
+      "ease": "none"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Niemand, wirklich",
+   "shot": "close",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     940,
+     520
+    ],
+    "cy": 690
+   },
+   "lines": [
+    {
+     "text": "Niemand hält ihn",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "Niemand"
+    },
+    {
+     "text": "für schnell",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "schnell"
+    }
+   ],
+   "add": [
+    {
+     "at": "genau das",
+     "tag": {
+      "text": "Genau das ist der Witz",
+      "x": 540,
+      "y": 455,
+      "color": "red",
+      "size": 54,
+      "rot": -4
+     }
+    }
+   ]
+  },
+  {
+   "at": "Denn in den Superb",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_4x4_badge.png",
+    "box": [
+     640,
+     560
+    ],
+    "cy": 690,
+    "enter": "zoom",
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "Superb 280 4x4",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Superb"
+    }
+   ],
+   "add": [
+    {
+     "at": "Superb",
+     "box": {
+      "img": [
+       0.22,
+       0.555,
+       0.565,
+       0.645
+      ],
+      "until": "4x4"
+     }
+    },
+    {
+     "at": "4x4",
+     "box": {
+      "img": [
+       0.31,
+       0.675,
+       0.49,
+       0.765
+      ],
+      "color": "yellow"
+     }
+    },
+    {
+     "at": "hat",
+     "line": {
+      "text": "– still und leise",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    }
+   ]
+  },
+  {
+   "at": "dieselbe Technik",
+   "lines": [
+    {
+     "text": "Dieselbe Technik",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    }
+   ],
+   "diagram": {
+    "type": "relation",
+    "cy": 690,
+    "size": [
+     420,
+     260
+    ],
+    "bAt": "Golf",
+    "a": {
+     "src": "assets/img/superb_combi.png",
+     "label": "Superb 280"
+    },
+    "b": {
+     "src": "assets/img/golf_r.png",
+     "label": "Golf R"
+    }
+   }
+  },
+  {
+   "at": "denselben Zweiliter-Turbomotor",
+   "shot": "medium",
+   "hero": {
+    "src": "assets/img/engine_bay_tsi.png",
+    "box": [
+     840,
+     540
+    ],
+    "cy": 680,
+    "card": true,
+    "enter": "pop",
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "2.0 Turbo",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Zweiliter-Turbomotor"
+    },
+    {
+     "text": "EA888",
+     "color": "blue",
+     "size": "xl",
+     "reveal": "pop",
+     "at": "EA888"
+    }
+   ],
+   "add": [
+    {
+     "at": "EA888",
+     "lens": {
+      "fx": 0.46,
+      "fy": 0.495,
+      "x": 860,
+      "y": 610,
+      "r": 140,
+      "zoom": 2.4
+     }
+    }
+   ]
+  },
+  {
+   "at": "dasselbe DSG-Getriebe",
+   "hero": {
+    "src": "assets/img/dsg_lever.png",
+    "box": [
+     840,
+     540
+    ],
+    "cy": 680,
+    "card": true,
+    "enter": "slideR",
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "DSG-Getriebe",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "DSG-Getriebe"
+    }
+   ],
+   "add": [
+    {
+     "at": "DSG-Getriebe +0.3",
+     "box": {
+      "img": [
+       0.42,
+       0.0,
+       0.58,
+       0.29
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "at": "und denselben 4MOTION",
+   "lines": [
+    {
+     "text": "4MOTION-Allrad",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "4MOTION-Allradantrieb"
+    }
+   ],
+   "diagram": {
+    "type": "awd",
+    "cy": 700,
+    "label": "4MOTION",
+    "pct": false,
+    "frontLabel": "vorne",
+    "rearLabel": "hinten",
+    "splitAt": "4MOTION-Allradantrieb +0.6"
+   }
+  },
+  {
+   "at": "280 PS auf alle",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "drive",
+    "dust": true,
+    "shake": true
+   },
+   "lines": [
+    {
+     "text": "280 PS",
+     "color": "blue",
+     "size": "xl",
+     "reveal": "pop",
+     "at": "280"
+    },
+    {
+     "text": "– auf alle vier Räder",
+     "color": "green",
+     "size": "s",
+     "reveal": "shine",
+     "at": "auf alle"
+    }
+   ]
+  },
+  {
+   "at": "in einem Auto mit",
+   "hero": {
+    "src": "assets/img/trunk_suitcases.png",
+    "box": [
+     960,
+     560
+    ],
+    "cy": 700,
+    "enter": "zoom"
+   },
+   "lines": [
+    {
+     "text": "Kofferraum",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Kofferraum"
+    },
+    {
+     "text": "= Kleiderschrank",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine",
+     "at": "Kleiderschrank"
+    }
+   ]
+  },
+  {
+   "at": "Ein Golf R, der",
+   "lines": [
+    {
+     "text": "Ein Golf R",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    },
+    {
+     "text": "+ Familie + Gepäck",
+     "color": "green",
+     "size": "m",
+     "reveal": "shine",
+     "at": "Familie"
+    }
+   ],
+   "diagram": {
+    "type": "grid",
+    "cy": 690,
+    "size": [
+     460,
+     300
+    ],
+    "items": [
+     {
+      "src": "assets/img/golf_r.png",
+      "label": "Golf R"
+     },
+     {
+      "src": "assets/img/trunk_suitcases.png",
+      "label": "2 Wochen Urlaub",
+      "at": "Gepäck"
+     }
+    ]
+   }
+  },
+  {
+   "at": "Und weil er schon",
+   "shot": "medium",
+   "hero": {
+    "src": "assets/img/engine_bay_tsi.png",
+    "box": [
+     840,
+     540
+    ],
+    "cy": 680,
+    "card": true,
+    "enter": "pop",
+    "idle": true,
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "Ab Werk",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "ab Werk"
+    },
+    {
+     "text": "lächerlich einfach",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "lächerlich"
+    }
+   ],
+   "add": [
+    {
+     "at": "gedrosselt",
+     "tag": {
+      "text": "gedrosselt",
+      "x": 790,
+      "y": 470,
+      "color": "red",
+      "size": 62,
+      "rot": 7
+     }
+    },
+    {
+     "at": "wecken",
+     "shake": {
+      "dur": 0.3,
+      "amp": 14
+     },
+     "sfx": "whoosh"
+    },
+    {
+     "at": "wecken",
+     "tag": {
+      "text": "Aufwachen!",
+      "x": 290,
+      "y": 470,
+      "color": "green",
+      "size": 60,
+      "rot": -6
+     }
+    }
+   ]
+  },
+  {
+   "at": "Wenn ihr solche",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     820,
+     420
+    ],
+    "cy": 610,
+    "enter": "pop",
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "Unauffällige Monster?",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "unauffälligen"
+    }
+   ],
+   "add": [
+    {
+     "at": "abonniert",
+     "subscribe": {
+      "text": "Abonnieren",
+      "done": "Abonniert",
+      "y": 845,
+      "click": "Kanal"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Ein Downpipe",
+   "shot": "medium",
+   "hero": {
+    "src": "assets/img/downpipe.png",
+    "box": [
+     620,
+     560
+    ],
+    "cy": 690,
+    "enter": "drop"
+   },
+   "lines": [
+    {
+     "text": "Downpipe",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Downpipe"
+    }
+   ],
+   "add": [
+    {
+     "at": "offener",
+     "hero": {
+      "src": "assets/img/intake_apr.png",
+      "box": [
+       840,
+       540
+      ],
+      "cy": 680,
+      "card": true,
+      "enter": "slideR",
+      "push": false
+     }
+    },
+    {
+     "at": "offener",
+     "line": {
+      "text": "+ offener Ansaug",
+      "color": "yellow",
+      "size": "m",
+      "reveal": "type"
+     }
+    },
+    {
+     "at": "frei",
+     "box": {
+      "img": [
+       0.43,
+       0.42,
+       0.79,
+       0.84
+      ]
+     }
+    },
+    {
+     "at": "atmen",
+     "tag": {
+      "text": "frei atmen",
+      "x": 280,
+      "y": 470,
+      "color": "green",
+      "size": 56,
+      "rot": -5
+     }
+    }
+   ]
+  },
+  {
+   "at": "dazu eine ordentliche",
+   "hero": {
+    "src": "assets/img/dyno_chart.png",
+    "box": [
+     840,
+     540
+    ],
+    "cy": 680,
+    "card": true,
+    "enter": "zoom",
+    "push": false
+   },
+   "lines": [
+    {
+     "text": "Software-Tuning",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Softwareoptimierung"
+    }
+   ],
+   "add": [
+    {
+     "at": "Softwareoptimierung +0.2",
+     "part": {
+      "src": "assets/img/ecu.png",
+      "x": 880,
+      "y": 430,
+      "w": 230,
+      "h": 165,
+      "from": "pop",
+      "rot": 8
+     }
+    }
+   ]
+  },
+  {
+   "at": "und schon kratzt",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "whip",
+    "sweep": "riesige"
+   },
+   "lines": [
+    {
+     "text": "Riesiger Kombi",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "riesige"
+    }
+   ],
+   "add": [
+    {
+     "at": "400-PS-Marke",
+     "line": {
+      "text": "~400 PS",
+      "color": "red",
+      "size": "xxl",
+      "reveal": "stamp",
+      "replace": true
+     }
+    },
+    {
+     "at": "auf alle",
+     "line": {
+      "text": "– auf alle vier Räder",
+      "color": "green",
+      "size": "s",
+      "reveal": "shine"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Er sprintet los",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "drive",
+    "dust": true,
+    "shake": true
+   },
+   "lines": [
+    {
+     "text": "Wie ein Hot Hatch",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "sprintet"
+    }
+   ],
+   "add": [
+    {
+     "at": "Hot",
+     "part": {
+      "src": "assets/img/golf_r.png",
+      "x": 860,
+      "y": 445,
+      "w": 300,
+      "h": 160,
+      "from": "pop",
+      "rot": 6
+     }
+    }
+   ]
+  },
+  {
+   "at": "während alle denken",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 720
+   },
+   "add": [
+    {
+     "at": "denken",
+     "bubble": {
+      "text": "Nur ein Diesel-Taxi…",
+      "x": 560,
+      "y": 300,
+      "w": 760,
+      "h": 150,
+      "tail": "left"
+     }
+    },
+    {
+     "at": "Diesel-Taxi",
+     "part": {
+      "src": "assets/img/taxi_sign.png",
+      "img": [
+       0.47,
+       0.035
+      ],
+      "w": 230,
+      "h": 135,
+      "from": "top"
+     }
+    }
+   ]
+  },
+  {
+   "at": "Also mal ehrlich",
+   "shot": "wide",
+   "hero": {
+    "src": "assets/img/superb_liftback.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "zoomBlur"
+   },
+   "lines": [
+    {
+     "text": "Mal ehrlich",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type"
+    }
+   ]
+  },
+  {
+   "at": "Baut ihr euch",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     960,
+     520
+    ],
+    "cy": 700,
+    "enter": "pop",
+    "sweep": "günstigsten"
+   },
+   "lines": [
+    {
+     "text": "Superb 280 aufbauen",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "Baut"
+    },
+    {
+     "text": "oder vorbeifahren?",
+     "color": "yellow",
+     "size": "m",
+     "reveal": "type",
+     "at": "oder"
+    }
+   ],
+   "add": [
+    {
+     "at": "Allrad-Sleeper",
+     "tag": {
+      "text": "Allrad-Sleeper",
+      "x": 540,
+      "y": 425,
+      "color": "green",
+      "size": 58,
+      "rot": -3
+     }
+    }
+   ]
+  },
+  {
+   "at": "Schreibt es in",
+   "hero": {
+    "src": "assets/img/superb_combi.png",
+    "box": [
+     820,
+     420
+    ],
+    "cy": 640,
+    "push": 1.015
+   },
+   "lines": [
+    {
+     "text": "Eure Meinung?",
+     "color": "yellow",
+     "size": "l",
+     "reveal": "type",
+     "at": "Schreibt"
+    }
+   ],
+   "add": [
+    {
+     "at": "Kommentare",
+     "bubble": {
+      "text": "Superb 280!",
+      "x": 330,
+      "y": 430,
+      "w": 520,
+      "h": 130,
+      "tail": "left",
+      "size": 60
+     }
+    },
+    {
+     "at": "abonniert",
+     "subscribe": {
+      "text": "Abonnieren",
+      "done": "Abonniert",
+      "y": 845,
+      "click": "Kanal"
+     }
+    }
+   ]
+  }
+ ]
+}

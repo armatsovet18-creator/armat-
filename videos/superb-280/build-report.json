@@ -1,0 +1,138 @@
+{
+  "duration": 102.269,
+  "pages": 26,
+  "captions": 244,
+  "sfx": 32,
+  "sfxPerMin": 18.774,
+  "avgPage": 3.933,
+  "cues": [
+    {
+      "t": 0,
+      "kind": "pop"
+    },
+    {
+      "t": 3.49,
+      "kind": "whoosh"
+    },
+    {
+      "t": 8.07,
+      "kind": "whoosh"
+    },
+    {
+      "t": 11.53,
+      "kind": "whoosh"
+    },
+    {
+      "t": 14.954,
+      "kind": "swish"
+    },
+    {
+      "t": 17.297,
+      "kind": "whoosh"
+    },
+    {
+      "t": 18.943,
+      "kind": "whoosh"
+    },
+    {
+      "t": 21.641,
+      "kind": "whoosh"
+    },
+    {
+      "t": 24.338,
+      "kind": "pop"
+    },
+    {
+      "t": 27.46,
+      "kind": "whoosh"
+    },
+    {
+      "t": 32.703,
+      "kind": "whoosh"
+    },
+    {
+      "t": 36.717,
+      "kind": "pop"
+    },
+    {
+      "t": 38.222,
+      "kind": "whoosh"
+    },
+    {
+      "t": 43.05,
+      "kind": "whoosh"
+    },
+    {
+      "t": 48.005,
+      "kind": "pop"
+    },
+    {
+      "t": 51.086,
+      "kind": "whoosh"
+    },
+    {
+      "t": 55.541,
+      "kind": "pop"
+    },
+    {
+      "t": 57.754,
+      "kind": "pop"
+    },
+    {
+      "t": 60.45,
+      "kind": "pop"
+    },
+    {
+      "t": 64.035,
+      "kind": "whoosh"
+    },
+    {
+      "t": 67.261,
+      "kind": "pop"
+    },
+    {
+      "t": 70.103,
+      "kind": "whoosh"
+    },
+    {
+      "t": 71.322,
+      "kind": "whoosh"
+    },
+    {
+      "t": 74.541,
+      "kind": "whoosh"
+    },
+    {
+      "t": 77.082,
+      "kind": "whoosh"
+    },
+    {
+      "t": 79.509,
+      "kind": "impact"
+    },
+    {
+      "t": 83.066,
+      "kind": "whoosh"
+    },
+    {
+      "t": 87.703,
+      "kind": "whoosh"
+    },
+    {
+      "t": 88.763,
+      "kind": "whoosh"
+    },
+    {
+      "t": 89.889,
+      "kind": "pop"
+    },
+    {
+      "t": 94.391,
+      "kind": "pop"
+    },
+    {
+      "t": 98.255,
+      "kind": "pop"
+    }
+  ]
+}

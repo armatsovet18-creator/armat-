@@ -4,7 +4,7 @@
 `node toolkit/build.mjs <video_dir>` превращает его в HyperFrames-проект. Пример: [`examples/demo/edit.json`](examples/demo/edit.json).
 
 ## Время (`at`)
-- строка-фраза из озвучки: `"same gearbox"` — первое совпадение (без учёта регистра и пунктуации) после начала страницы
+- строка-фраза из озвучки: `"same gearbox"` — первое совпадение (слово через дефис можно назвать его первой частью: `"4MOTION"` находит «4MOTION-Allradantrieb») (без учёта регистра и пунктуации) после начала страницы
   (для `pages[].at` — после предыдущей страницы);
 - сдвиг: `"same gearbox +0.2"`, `"310 -0.1"` (пробел перед знаком);
 - `"#42"` — индекс слова в `words.json`; `"t:12.5"` или число `12.5` — абсолютные секунды.
@@ -69,6 +69,9 @@
     { "at": "Aufkleber", "lens": { "fx": 0.77, "fy": 0.43, "x": 880, "y": 600, "r": 150, "zoom": 2.8 } }, // лупа на деталь
     { "at": "keine Pumpe", "tag": { "text": "Keine Pumpe", "x": 880, "y": 800, "color": "red", "size": 44, "rot": 6 } },
     { "at": "gestrichen", "strike": { "line": 1, "color": "red" } },        // зачеркнуть строку заголовка №1
+    { "at": "Taxi", "part": { "src": "assets/img/taxi_sign.png", "img": [0.47, 0.035], "w": 230, "h": 135, "from": "top" } }, // деталь, пришпиленная к точке картинки героя (табличка на крышу)
+    { "at": "abonniert", "subscribe": { "text": "Abonnieren", "done": "Abonniert", "y": 845, "click": "Kanal", "until": "..." } }, // CTA: кнопка + рука нажимает на слове click
+    { "at": "denken", "bubble": { "text": "Nur ein Diesel-Taxi…", "x": 560, "y": 300, "w": 760, "h": 150, "tail": "left|right", "size": 64 } }, // облачко: мысли, комментарии
     { "at": "Boom", "shake": { "dur": 0.24, "amp": 16, "rot": 1.2 } },       // тряска кадра (у stamp — автоматически)
     { "at": "zero", "bar": { "color": "green", "dur": 5.2 } },
     { "at": "sound", "wave": { "y": 380, "until": "weighs" } },
@@ -94,7 +97,7 @@
 | `type` | Поля |
 |---|---|
 | `nodes` | `rows: [["C1","1","3","5"],["C2","2","4","6"]]`, `steps: [{at,row,color},{at,select:[0,1]},{at,reset:0}]`, `cy`, `gapX`, `gapY`, `r` |
-| `awd` | `front`, `rear`, `label`, `frontLabel`, `rearLabel`, `splitAt` |
+| `awd` | `front`, `rear`, `label`, `frontLabel`, `rearLabel`, `splitAt`, `pct: false` (подписи без процентов — когда распределение переменное, как у Haldex/4MOTION) |
 | `cyl` | `banks: [3,3]`, `colors: ["blue","green"]`, `stagger`, `block`, `gap` (px между рядами), `vee` (° развала — V-двигатель спереди), `label` |
 | `slots` | `count`, `labels`, `steps: [{at,idx,color}]`, `y` |
 | `vs` | `cols: [{title,sub,value,color,subColor,valueColor,img,valueAt}]` |
