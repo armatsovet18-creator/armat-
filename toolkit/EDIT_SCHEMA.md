@@ -31,6 +31,7 @@
   "narratorShots": { "wide": {"x":0,"y":0,"s":0.78,"r":0} },   // опц. подстройка планов
   "style": { "colors": {"yellow":"#FFDD33"}, "background": "assets/bg/studio-grey.png", "headlineTop": 200, "captionY": 1000 },
   "seed": 1337,
+  "captions": "off" | "all",            // по умолчанию off: ключевые слова типографикой (reveal "words"), не субтитры
   "pages": [ ... ]
 }
 ```
@@ -39,10 +40,13 @@
 ```jsonc
 {
   "at": "Under the hood",            // начало страницы (hard cut)
-  "shot": "intro|wide|medium|close|hidden",   // план рассказчика с этого момента
+  "shot": "intro|wide|medium|close|left|right|peek|hidden",   // план рассказчика (на смене страницы — резкая смена)
+  "react": "hop|nod|shake|lean",     // реакция персонажа в начале страницы
+  "in": "iris|zoomIn|up" | { "type": "iris", "x": 540, "y": 700 },   // как страница появляется
+  "out": "zoom|whipL|whipR|drop|fade",                               // как страница уходит (последние 0.2 с)
   "lines": [                          // стек заголовков сверху
     { "text": "3.2L V6", "color": "yellow|blue|green|red|crimson|white|orange", "size": "xxl|xl|l|m|s|xs",
-      "reveal": "type|shine|pop|stamp|count|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
+      "reveal": "type|shine|pop|stamp|count|words|cut", "at": "3.2", "sfx": "none|whoosh|pop|..." }
   ],
   "hero": { "src": "assets/img/engine.png", "fit": "car|engine|logo|part|tall|full", "box": [880, 520],
             "enter": "pop|zoom|slideR|slideL|drive|driveR|drop|rise|cut", "cy": 690, "cx": 540,
@@ -55,7 +59,13 @@
             "spin": 900, "rolling": false,  // градусы вращения колёс за въезд / катиться всё время
             "turn": 540,                    // повернуть всю картинку (колесо) за время показа
             "sweep": true | "слово",        // блик по кузову после въезда или на слове
-            "idle": true },                 // дрожь «на холостых» (+ звук engine, если есть)
+            "idle": true | { "at": "wecken" },  // дрожь «на холостых» (+ звук engine, если есть), можно с нужного слова
+            "cam": [ { "fx": 0.775, "fy": 0.45, "z": 2.3, "dy": -260 },                       // камера по фото: точка (fx,fy) в центр
+                     { "at": "Skoda", "fx": 0.5, "fy": 0.5, "z": 0.92, "dy": -250, "dur": 1.1, "ease": "power3.inOut", "sfx": "whoosh" } ],
+            "clip": true,                   // обрезать по боксу (для камеры по вырезке — бокс [1080,1920])
+            "tilt": { "ry": 9, "rx": 2, "pan": 14 },   // 3D-наклон + встречный сдвиг картинки (параллакс)
+            "driving": { "at": "...", "until": "...", "dir": 1, "rear": [0.12, 0.66], "bob": 5, "arcs": true },  // езда на месте
+            "exit": { "type": "driveOff|whipOut|zoomOut|up|fade", "at": "los", "dir": 1 } },                  // уход внутри страницы
   "logo": { "src": "assets/img/logo.png", "at": "...", "until": "..." },   // падает над героем, улетает к until
   "diagram": { "type": "nodes|awd|cyl|slots|vs|grid|relation|flow", ... },  // вместо героя
   "add": [                            // события внутри страницы, по словам
@@ -72,6 +82,10 @@
     { "at": "Taxi", "part": { "src": "assets/img/taxi_sign.png", "img": [0.47, 0.035], "w": 230, "h": 135, "from": "top" } }, // деталь, пришпиленная к точке картинки героя (табличка на крышу)
     { "at": "abonniert", "subscribe": { "text": "Abonnieren", "done": "Abonniert", "y": 845, "click": "Kanal", "until": "..." } }, // CTA: кнопка + рука нажимает на слове click
     { "at": "denken", "bubble": { "text": "Nur ein Diesel-Taxi…", "x": 560, "y": 300, "w": 760, "h": 150, "tail": "left|right", "size": 64 } }, // облачко: мысли, комментарии
+    { "at": "Golf", "line": { "text": "ein [Golf R]", "color": "white", "emColor": "yellow", "size": "l", "reveal": "words" } }, // по словам, [ключевое] крупнее
+    { "at": "Uber", "point": { "img": [0.55, 0.42], "until": "..." } },   // персонаж указывает стрелкой (img — точка героя, или x/y)
+    { "at": "Witz", "react": "hop" },                                      // реакция персонажа: hop | nod | shake | lean
+    { "at": "Golf", "part": { "src": "assets/img/golf_r.png", "x": 300, "y": 650, "w": 540, "h": 290, "suck": "verschluckt", "to": [540, 780] } }, // деталь «засасывается»
     { "at": "Boom", "shake": { "dur": 0.24, "amp": 16, "rot": 1.2 } },       // тряска кадра (у stamp — автоматически)
     { "at": "zero", "bar": { "color": "green", "dur": 5.2 } },
     { "at": "sound", "wave": { "y": 380, "until": "weighs" } },
@@ -102,5 +116,6 @@
 | `slots` | `count`, `labels`, `steps: [{at,idx,color}]`, `y` |
 | `vs` | `cols: [{title,sub,value,color,subColor,valueColor,img,valueAt}]` |
 | `grid` | `items: [{src,label,color,at,card,labelSize}]` (2–4), `size: [w,h]` ячейки |
-| `relation` | `a: {src,label,card}`, `b: {src,label,card}`, `bAt`, `color`, `size: [w,h]` |
+| `relation` | `a: {src,label,card}`, `b: {src,label,card}`, `bAt`, `color`, `size: [w,h]`, `sign: "="` (знак вместо стрелки), `vertical: true` + `gap` (A над B) |
+| `chassis` | `cy`, `scale` (1.2), `pre: ["engine","gearbox"]`, `steps: [{at, badge, color}, {at, do: "awd"|"spin"|"engine"|"gearbox"|"fwd"}, {at, hideBadge: true}]` |
 | `flow` | `src` (деталь в центре) |

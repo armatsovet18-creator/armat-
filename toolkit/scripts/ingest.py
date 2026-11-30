@@ -70,6 +70,33 @@ def speechiness(path):
     return float((e < np.percentile(e, 90) - 15).mean())
 
 
+def feather_edges(a, band=3, soft=200):
+    """A soft drop shadow (alpha < 200) that runs into the picture's border would show as a straight cut when the
+    camera zooms in: fade such borders to zero over 9% of the size. Borders where the object itself is cut
+    (opaque pixels) are left alone. Works in place on an RGBA array; returns the list of feathered sides."""
+    h, w = a.shape[:2]
+    al = a[..., 3].astype(np.float32)
+    done = []
+    for side in ("bottom", "top", "left", "right"):
+        strip = {"bottom": al[-band:, :], "top": al[:band, :], "left": al[:, :band], "right": al[:, -band:]}[side]
+        mx = strip.max()
+        if mx <= 10 or mx >= soft:
+            continue
+        n = max(8, int(0.09 * (h if side in ("bottom", "top") else w)))
+        ramp = np.linspace(0, 1, n, dtype=np.float32)
+        if side == "bottom":
+            al[-n:, :] *= ramp[::-1, None]
+        elif side == "top":
+            al[:n, :] *= ramp[:, None]
+        elif side == "left":
+            al[:, :n] *= ramp[None, :]
+        else:
+            al[:, -n:] *= ramp[None, ::-1]
+        done.append(side)
+    a[..., 3] = np.clip(al, 0, 255).astype(np.uint8)
+    return done
+
+
 def trim_alpha(path, pad=16):
     """Cut-outs (PNG with transparency) are cropped to their opaque content + pad, so heroes fill their box.
     Photos without transparency are left as they are (they become `card` heroes). Returns a short note."""
@@ -81,12 +108,21 @@ def trim_alpha(path, pad=16):
         return "photo, no transparency -> card"
     w, h = int(info[0]), int(info[1])
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True).stdout
-    a = np.frombuffer(raw, np.uint8).reshape(h, w, 4)
+    a = np.frombuffer(raw, np.uint8).reshape(h, w, 4).copy()
+    # cut-out tools often leave a faint haze (alpha 1-10) over the "transparent" area: it shows as a grey
+    # rectangle as soon as the camera zooms in, so it is cleared
+    haze = (a[..., 3] > 0) & (a[..., 3] <= 10)
+    a[haze, 3] = 0
+    feathered = feather_edges(a)
     ys, xs = np.where(a[..., 3] > 10)
     if not len(xs):
         return "fully transparent?!"
     x0, x1, y0, y1 = max(0, xs.min() - pad), min(w, xs.max() + pad + 1), max(0, ys.min() - pad), min(h, ys.max() + pad + 1)
     if (x1 - x0) * (y1 - y0) > 0.97 * w * h:
+        if haze.any() or feathered:
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{w}x{h}", "-i", "-",
+                            "-frames:v", "1", path], input=a.tobytes(), check=True)
+            return f"cut-out, {int(haze.sum())} hazy px cleared"
         return "cut-out"
     crop = np.ascontiguousarray(a[y0:y1, x0:x1])
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{x1 - x0}x{y1 - y0}", "-i", "-",

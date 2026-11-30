@@ -1,138 +1,170 @@
 {
   "duration": 102.269,
-  "pages": 26,
-  "captions": 244,
+  "pages": 25,
+  "captions": 0,
   "sfx": 32,
   "sfxPerMin": 18.774,
-  "avgPage": 3.933,
+  "avgPage": 4.091,
   "cues": [
     {
       "t": 0,
-      "kind": "pop"
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 3.49,
-      "kind": "whoosh"
+      "t": 3.29,
+      "kind": "whoosh",
+      "must": false
     },
     {
       "t": 8.07,
-      "kind": "whoosh"
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 11.53,
-      "kind": "whoosh"
+      "t": 8.988,
+      "kind": "whoosh",
+      "must": true
+    },
+    {
+      "t": 9.969,
+      "kind": "swish",
+      "must": false
     },
     {
       "t": 14.954,
-      "kind": "swish"
+      "kind": "swish",
+      "must": false
     },
     {
       "t": 17.297,
-      "kind": "whoosh"
+      "kind": "whoosh",
+      "must": false
     },
     {
       "t": 18.943,
-      "kind": "whoosh"
+      "kind": "whoosh",
+      "must": false
     },
     {
-      "t": 21.641,
-      "kind": "whoosh"
+      "t": 22.984,
+      "kind": "whoosh",
+      "must": true
     },
     {
       "t": 24.338,
-      "kind": "pop"
+      "kind": "whoosh",
+      "must": true
     },
     {
-      "t": 27.46,
-      "kind": "whoosh"
+      "t": 27.5,
+      "kind": "pop",
+      "must": false
     },
     {
       "t": 32.703,
-      "kind": "whoosh"
+      "kind": "pop",
+      "must": false
     },
     {
       "t": 36.717,
-      "kind": "pop"
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 38.222,
-      "kind": "whoosh"
+      "t": 41.434,
+      "kind": "whoosh",
+      "must": true
     },
     {
-      "t": 43.05,
-      "kind": "whoosh"
+      "t": 44.95,
+      "kind": "pop",
+      "must": false
     },
     {
       "t": 48.005,
-      "kind": "pop"
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 51.086,
-      "kind": "whoosh"
+      "t": 50.886,
+      "kind": "whoosh",
+      "must": false
     },
     {
-      "t": 55.541,
-      "kind": "pop"
+      "t": 54.014,
+      "kind": "pop",
+      "must": false
     },
     {
       "t": 57.754,
-      "kind": "pop"
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 60.45,
-      "kind": "pop"
+      "t": 61.448,
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 64.035,
-      "kind": "whoosh"
+      "t": 64.801,
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 67.261,
-      "kind": "pop"
+      "t": 67.836,
+      "kind": "click",
+      "must": true
     },
     {
-      "t": 70.103,
-      "kind": "whoosh"
+      "t": 70.369,
+      "kind": "pop",
+      "must": false
     },
     {
-      "t": 71.322,
-      "kind": "whoosh"
-    },
-    {
-      "t": 74.541,
-      "kind": "whoosh"
+      "t": 73.19,
+      "kind": "whoosh",
+      "must": true
     },
     {
       "t": 77.082,
-      "kind": "whoosh"
+      "kind": "whoosh",
+      "must": false
     },
     {
       "t": 79.509,
-      "kind": "impact"
+      "kind": "impact",
+      "must": false
     },
     {
-      "t": 83.066,
-      "kind": "whoosh"
+      "t": 81.33,
+      "kind": "whoosh",
+      "must": false
     },
     {
-      "t": 87.703,
-      "kind": "whoosh"
+      "t": 85.076,
+      "kind": "pop",
+      "must": false
     },
     {
       "t": 88.763,
-      "kind": "whoosh"
+      "kind": "whoosh",
+      "must": false
     },
     {
-      "t": 89.889,
-      "kind": "pop"
+      "t": 92.604,
+      "kind": "whoosh",
+      "must": true
     },
     {
-      "t": 94.391,
-      "kind": "pop"
+      "t": 95.69,
+      "kind": "whoosh",
+      "must": false
     },
     {
-      "t": 98.255,
-      "kind": "pop"
+      "t": 98.709,
+      "kind": "click",
+      "must": true
     }
   ]
 }
