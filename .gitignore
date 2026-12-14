@@ -7,3 +7,6 @@ qa/
 __pycache__/
 videos/*/input/originals/
 videos/*/input/transcribe.*
+**/input/search/
+toolkit/examples/*/assets/chronicle/
+toolkit/examples/*/assets/sfx-kit/

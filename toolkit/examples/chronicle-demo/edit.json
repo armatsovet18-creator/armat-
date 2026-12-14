@@ -1,0 +1,31 @@
+{
+  "style": "chronicle",
+  "words": "words.json",
+  "title": "Тонущая Венеция",
+  "audio": { "voiceover": "assets/voiceover.wav", "music": false, "sfxPerMin": 18 },
+  "shots": [
+    { "at": "Венеция уходит", "src": "assets/media/flood1.jpg", "enter": "glitch", "move": "push", "focus": [0.5, 0.55] },
+    { "at": "В 2019", "src": "assets/media/flood2.jpg", "move": "panL",
+      "overlays": [ { "type": "number", "text": "2019", "at": "2019", "x": 0.5, "y": 0.5, "size": 110 } ] },
+    { "at": "вода поднялась", "src": "assets/media/flood3.jpg", "move": "push",
+      "overlays": [ { "type": "number", "text": "+187 см", "at": "187", "typeUntil": "сантиметров", "x": 0.5, "y": 0.55, "size": 110 },
+                    { "type": "emoji", "emoji": "🌊", "at": "сантиметров", "x": 0.5, "y": 0.25, "w": 150 } ] },
+    { "at": "Под водой", "src": "assets/media/map.png", "move": "push", "amount": 0.05,
+      "overlays": [ { "type": "emoji", "emoji": "📍", "x": 0.496, "y": 0.30, "w": 110, "enter": "drop" },
+                    { "type": "text", "text": "Венеция", "at": "водой", "x": 0.64, "y": 0.39, "size": 44 } ] },
+    { "at": "больше 80", "src": "assets/media/flood2.jpg", "move": "pull", "focus": [0.3, 0.7],
+      "overlays": [ { "type": "number", "text": "80%", "at": "80", "x": 0.5, "y": 0.5, "size": 120 } ] },
+    { "at": "А каждый год", "src": "assets/media/tourists.jpg", "fit": "card" },
+    { "at": "20 миллионов", "src": "assets/media/tourists.jpg", "fit": "card", "move": "push", "focus": [0.5, 0.75],
+      "overlays": [ { "type": "number", "text": "20.000.000", "at": "20", "typeUntil": "туристов", "x": 0.5, "y": 0.5, "size": 96 },
+                    { "type": "emoji", "emoji": "📸", "at": "туристов", "x": 0.5, "y": 0.78, "w": 110 } ] },
+    { "at": "Италия потратила", "src": "assets/media/mose.jpg", "move": "panR",
+      "overlays": [ { "type": "emoji", "emoji": "🇮🇹", "x": 0.5, "y": 0.22, "w": 180 } ] },
+    { "at": "6 миллиардов", "src": "assets/media/mose.jpg", "move": "push", "focus": [0.35, 0.6],
+      "overlays": [ { "type": "number", "text": "6.000.000.000 €", "at": "6", "typeUntil": "евро", "x": 0.5, "y": 0.5, "size": 84 },
+                    { "type": "emoji", "emoji": "💶", "at": "евро", "x": 0.5, "y": 0.78, "w": 110 } ] },
+    { "at": "защитные дамбы", "src": "assets/media/mose.jpg", "fit": "card", "border": "yellow", "focus": [0.6, 0.5] },
+    { "at": "Но спасут", "src": "assets/media/flood66.jpg", "fit": "card" },
+    { "at": "Венецию", "src": "assets/media/flood1.jpg", "enter": "punch", "move": "pull" }
+  ]
+}

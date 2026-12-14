@@ -2,6 +2,13 @@
 
 Рабочее пространство для создания AI-видео (TikTok, 9:16) с помощью [HyperFrames](https://github.com/heygen-com/hyperframes).
 
+## Стиль «Чёрная хроника»
+
+- **[`STYLE_CHRONICLE.md`](STYLE_CHRONICLE.md)** — замеры референса и правила: сетка, шрифты, темп, вставки, звук, QA.
+- **[`toolkit/chronicle/`](toolkit/chronicle/EDIT_SCHEMA.md)** — генератор `build.mjs` и схема `edit.json`.
+- **`toolkit/scripts/find_media.py`** — поиск и загрузка фото/видео (Wikimedia Commons, Openverse) с листом превью и лицензиями.
+- **`toolkit/scripts/make_map.py`** — глобус: страны залиты флагами, обводка, позиции подписей.
+
 ## Монтажная система «Garage Doodle»
 
 - **[`EDITING_BIBLE.md`](EDITING_BIBLE.md)** — стиль-гайд: структура ролика, сетка кадра, типографика и цвет,

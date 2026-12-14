@@ -1,0 +1,44 @@
+{
+ "flood1.jpg": {
+  "src": "commons",
+  "title": "Acqua alta in Venice, Fondamenta del Squero, 2019.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Acqua_alta_in_Venice,_Fondamenta_del_Squero,_2019.jpg",
+  "author": "Marco Ober",
+  "license": "CC BY-SA 4.0"
+ },
+ "mose.jpg": {
+  "src": "commons",
+  "title": "Chiatta MOSE Venezia.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Chiatta_MOSE_Venezia.jpg",
+  "author": "Olaf (olafpictures)",
+  "license": "CC0"
+ },
+ "flood66.jpg": {
+  "src": "commons",
+  "title": "L'inondation de 1966 à Venise (exposition sur le projet Mose, Venise) (35696067702).jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:L%27inondation_de_1966_%C3%A0_Venise_(exposition_sur_le_projet_Mose,_Venise)_(35696067702).jpg",
+  "author": "Jean-Pierre Dalbéra from Paris, France",
+  "license": "CC BY 2.0"
+ },
+ "tourists.jpg": {
+  "src": "openverse",
+  "title": "St Mark's Basilica, Venice",
+  "page": "https://www.flickr.com/photos/61533954@N00/2376078723",
+  "author": "Dimitry B",
+  "license": "CC BY 2.0"
+ },
+ "flood2.jpg": {
+  "src": "commons",
+  "title": "Acqua alta in Venice, Campo Santa Margherita, 2019.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Acqua_alta_in_Venice,_Campo_Santa_Margherita,_2019.jpg",
+  "author": "Marco Ober",
+  "license": "CC BY-SA 4.0"
+ },
+ "flood3.jpg": {
+  "src": "commons",
+  "title": "Venedig Acqua alta-4806.jpg",
+  "page": "https://commons.wikimedia.org/wiki/File:Venedig_Acqua_alta-4806.jpg",
+  "author": "GodeNehler",
+  "license": "CC BY-SA 4.0"
+ }
+}

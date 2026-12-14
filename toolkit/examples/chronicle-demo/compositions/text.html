@@ -1,0 +1,34 @@
+<template>
+  <style>
+    @font-face{font-family:"Dela";src:url("assets/chronicle/fonts/delagothicone400-cyrillic.woff2") format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:"Dela";src:url("assets/chronicle/fonts/delagothicone400-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:"Mont";font-weight:100 900;src:url("assets/chronicle/fonts/montserrat-var-cyrillic.woff2") format("woff2");unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;}
+@font-face{font-family:"Mont";font-weight:100 900;src:url("assets/chronicle/fonts/montserrat-var-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC;}
+    #root{position:absolute;inset:0;overflow:hidden}
+    .tl{position:absolute;left:0;width:1080px;text-align:center;font-family:"Dela";line-height:1;white-space:nowrap}
+.tl span{position:absolute;left:0;right:0;top:0}
+.tlo{color:#D8FF5C;-webkit-text-stroke:7px #D8FF5C}
+.tlf{color:transparent;background:url("assets/chronicle/hatch.png") #AFFB02;background-size:180px 180px;-webkit-background-clip:text;background-clip:text}
+.cap{position:absolute;left:110px;top:1296px;width:860px;text-align:center;font-family:"Mont";font-weight:500;font-size:67px;line-height:82px;color:#fff;letter-spacing:0.01em}
+.cl{white-space:nowrap}
+  </style>
+  <div id="root" data-composition-id="text" data-width="1080" data-height="1920" data-layout-allow-overflow data-layout-allow-overlap>
+    <div id="title"><div class="tl" style="top:334px;font-size:118px"><span class="tlo" data-layout-allow-occlusion>Тонущая</span><span class="tlf">Тонущая</span></div><div class="tl" style="top:480px;font-size:118px"><span class="tlo" data-layout-allow-occlusion>Венеция</span><span class="tlf">Венеция</span></div></div>
+    <div id="c0" class="clip cap" data-start="0" data-duration="1.921" data-track-index="7"><div class="cl">Венеция уходит</div><div class="cl">под воду.</div></div>
+    <div id="c1" class="clip cap" data-start="1.921" data-duration="2.451" data-track-index="7"><div class="cl">В 2019 году</div><div class="cl">вода поднялась</div></div>
+    <div id="c2" class="clip cap" data-start="4.372" data-duration="2.512" data-track-index="7"><div class="cl">на 187</div><div class="cl">сантиметров.</div></div>
+    <div id="c3" class="clip cap" data-start="6.884" data-duration="1.237" data-track-index="7"><div class="cl">Под водой</div><div class="cl">оказалось больше</div></div>
+    <div id="c4" class="clip cap" data-start="8.121" data-duration="2.019" data-track-index="7"><div class="cl">80 процентов</div><div class="cl">города.</div></div>
+    <div id="c5" class="clip cap" data-start="10.14" data-duration="1.652" data-track-index="7"><div class="cl">А каждый год</div><div class="cl">сюда приезжают</div></div>
+    <div id="c6" class="clip cap" data-start="11.792" data-duration="1.938" data-track-index="7"><div class="cl">20 миллионов</div><div class="cl">туристов.</div></div>
+    <div id="c7" class="clip cap" data-start="13.73" data-duration="1.672" data-track-index="7"><div class="cl">Италия потратила</div><div class="cl">6 миллиардов</div></div>
+    <div id="c8" class="clip cap" data-start="15.402" data-duration="1.684" data-track-index="7"><div class="cl">евро на</div><div class="cl">защитные дамбы.</div></div>
+    <div id="c9" class="clip cap" data-start="17.086" data-duration="1.782" data-track-index="7"><div class="cl">Но спасут ли</div><div class="cl">они Венецию?</div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    
+
+    window.__timelines["text"] = tl;
+  </script>
+</template>
