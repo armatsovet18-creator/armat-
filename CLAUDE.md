@@ -12,7 +12,8 @@
 2. `toolkit/scripts/new-video.sh <slug> <материалы>` → `make_words.sh <dir> <язык>` (тайминги слов; сценарий с цифрами, как в субтитрах).
    Нет озвучки — спроси (или, если пользователь разрешил, синтезируй временную и скажи об этом).
 3. Раскадровка по фразам (Style §7): на каждую фразу — кадр; ищи его сам:
-   `python3 toolkit/scripts/find_media.py search <dir> "<запрос на английском>" --type video|image`, **смотри лист превью**,
+   `python3 toolkit/scripts/find_media.py search <dir> "<запрос на английском>" --type video|image` (Pexels → Commons → Openverse;
+   видео предпочтительнее фото), **смотри лист превью**,
    `get` лучший; карта — `make_map.py`. Свои материалы пользователя — всегда первыми.
 4. `edit.json` (`"style": "chronicle"`) → `node toolkit/chronicle/build.mjs <dir>` → `check` → `snapshot` (смотри кадры!) →
    `render` → `qa.sh`. Средний план ≤ 2 с, каждая вставка на своём слове.

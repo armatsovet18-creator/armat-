@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Find and fetch pictures / footage from the internet for a «Чёрная хроника» video.
 
-Sources (reachable from the cloud session): Wikimedia Commons (photos + video, free licences,
+Sources (reachable from the cloud session): Pexels (stock VIDEO + photos, free Pexels licence; the API key
+is a network secret of the environment, injected by the proxy into api.pexels.com), Wikimedia Commons (photos + video, free licences,
 incl. public-domain US military/NASA footage), Openverse (CC photos from Flickr etc., through its proxy).
 
-  find_media.py search <video_dir> "<query>" [--type image|video|any] [--n 12] [--src commons,openverse]
+  find_media.py search <video_dir> "<query>" [--type image|video|any] [--n 12] [--src pexels,commons,openverse]
       -> numbered candidates (title, size, licence) + a contact sheet
          <video_dir>/input/search/<slug>.jpg  — LOOK at it before picking.
   find_media.py get <video_dir> <name> <query-slug>:<n> | <url> [--from S] [--dur S]
@@ -30,7 +31,10 @@ def http(url, binary=False, tries=8):
             time.sleep(wait)
         _last[0] = time.time()
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+            hdr = {"User-Agent": UA, "Accept": "*/*"}
+            if "api.pexels.com" in url:  # the proxy overwrites this placeholder with the saved key
+                hdr["Authorization"] = os.environ.get("PEXELS_API_KEY", "proxy-injected")
+            req = urllib.request.Request(url, headers=hdr)
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
             return data if binary else json.loads(data)
@@ -89,6 +93,28 @@ def commons(q, kind, n):
     return out
 
 
+def pexels(q, kind, n):
+    out = []
+    if kind in ("video", "any"):
+        d = http("https://api.pexels.com/videos/search?" + urllib.parse.urlencode({"query": q, "per_page": n, "orientation": "landscape"}))
+        for v in d.get("videos", []):
+            files = [f for f in v.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width")]
+            # the 1280-1920 px rendition: sharp in a 1048-px window, small to download
+            files.sort(key=lambda f: (f["width"] < 1200, abs(f["width"] - 1920)))
+            if not files: continue
+            out.append({"src": "pexels", "title": (v.get("url") or "").rstrip("/").split("/")[-1][:70] or str(v["id"]),
+                        "w": v.get("width"), "h": v.get("height"), "kind": "video", "page": v.get("url"),
+                        "license": "Pexels License", "author": (v.get("user") or {}).get("name", "")[:80],
+                        "thumb": v.get("image"), "url": files[0]["link"], "video": files[0]["link"], "duration": v.get("duration")})
+    if kind in ("image", "any"):
+        d = http("https://api.pexels.com/v1/search?" + urllib.parse.urlencode({"query": q, "per_page": n, "orientation": "landscape"}))
+        for ph in d.get("photos", []):
+            out.append({"src": "pexels", "title": (ph.get("alt") or str(ph["id"]))[:70], "w": ph.get("width"), "h": ph.get("height"),
+                        "kind": "image", "page": ph.get("url"), "license": "Pexels License", "author": ph.get("photographer", "")[:80],
+                        "thumb": ph["src"].get("medium"), "url": ph["src"].get("large2x") or ph["src"].get("original")})
+    return out
+
+
 def openverse(q, kind, n):
     if kind == "video":
         return []
@@ -101,7 +127,7 @@ def openverse(q, kind, n):
 
 
 # ---------------------------------------------------------------- commands
-def cmd_search(vdir, q, kind="any", n=12, srcs="commons,openverse"):
+def cmd_search(vdir, q, kind="any", n=12, srcs="pexels,commons,openverse"):
     from PIL import Image, ImageDraw, ImageFont
     cands = []
     slug0 = slugify(q); cache = os.path.join(vdir, "input", "search", slug0 + ".json")
@@ -109,9 +135,10 @@ def cmd_search(vdir, q, kind="any", n=12, srcs="commons,openverse"):
         cands = json.load(open(cache))["candidates"]; srcs = ""   # the same query again: no new API calls
     for s in filter(None, srcs.split(",")):
         try:
-            cands += {"commons": commons, "openverse": openverse}[s](q, kind, n)
+            cands += {"pexels": pexels, "commons": commons, "openverse": openverse}[s](q, kind, n)
         except Exception as e:  # one source down must not stop the search
-            print(f"  ! {s}: {e}", file=sys.stderr)
+            hint = " — the Pexels key is missing or sent wrong: environment settings → Network secrets → api.pexels.com, header Authorization, value = the bare key (no 'Bearer')" if s == "pexels" and "401" in str(e) else ""
+            print(f"  ! {s}: {e}{hint}", file=sys.stderr)
     sdir = os.path.join(vdir, "input", "search"); os.makedirs(sdir, exist_ok=True)
     slug = slugify(q)
     if cands: json.dump({"query": q, "candidates": cands}, open(os.path.join(sdir, slug + ".json"), "w"), ensure_ascii=False, indent=1)
@@ -130,7 +157,7 @@ def cmd_search(vdir, q, kind="any", n=12, srcs="commons,openverse"):
             sheet.paste(im, (x + (cw - im.width) // 2, y + (ch - im.height) // 2))
         except Exception as e:
             dr.text((x + 10, y + 90), f"no preview: {str(e)[:30]}", fill=(200, 80, 80), font=font)
-        tag = f"{i} {'▶' if c['kind'] == 'video' else ''}{c.get('w')}x{c.get('h')} {c['src'][:3]}"
+        tag = f"{i} {'▶' if c['kind'] == 'video' else ''}{c.get('w')}x{c.get('h')} {c['src'][:3]}" + (f" {c['duration']}s" if c.get("duration") else "")
         dr.text((x + 6, y + ch + 3), tag, fill=(175, 251, 2), font=font)
         print(f"{slug}:{i:<3} {c['kind']:5} {str(c.get('w'))+'x'+str(c.get('h')):>10}  {(c.get('license') or '?')[:16]:16} {c['title'][:70]}"
               + (f"  [{c['duration']} s]" if c.get("duration") else ""))
@@ -177,6 +204,6 @@ if __name__ == "__main__":
     if not a or a[0] not in ("search", "get"):
         print(__doc__); sys.exit(1)
     if a[0] == "search":
-        cmd_search(a[1], a[2], opt("--type", "any"), int(opt("--n", 12)), opt("--src", "commons,openverse"))
+        cmd_search(a[1], a[2], opt("--type", "any"), int(opt("--n", 12)), opt("--src", "pexels,commons,openverse"))
     else:
         cmd_get(a[1], a[2], a[3], opt("--from"), opt("--dur"))
