@@ -2,7 +2,7 @@
   "style": "chronicle",
   "words": "words.json",
   "title": "Тонущая Венеция",
-  "audio": { "voiceover": "assets/voiceover.wav", "music": false, "sfxPerMin": 18 },
+  "audio": { "voiceover": "assets/voiceover.wav", "sfxPerMin": 18 },
   "shots": [
     { "at": "Венеция уходит", "src": "assets/media/flood1.jpg", "enter": "glitch", "move": "push", "focus": [0.5, 0.55] },
     { "at": "В 2019", "src": "assets/media/flood2.jpg", "move": "panL",
@@ -10,7 +10,7 @@
     { "at": "вода поднялась", "src": "assets/media/flood3.jpg", "move": "push",
       "overlays": [ { "type": "number", "text": "+187 см", "at": "187", "typeUntil": "сантиметров", "x": 0.5, "y": 0.55, "size": 110 },
                     { "type": "emoji", "emoji": "🌊", "at": "сантиметров", "x": 0.5, "y": 0.25, "w": 150 } ] },
-    { "at": "Под водой", "src": "assets/media/map.png", "move": "push", "amount": 0.05,
+    { "at": "Под водой", "src": "assets/media/map.jpg", "move": "push", "amount": 0.05,
       "overlays": [ { "type": "emoji", "emoji": "📍", "x": 0.496, "y": 0.30, "w": 110, "enter": "drop" },
                     { "type": "text", "text": "Венеция", "at": "водой", "x": 0.64, "y": 0.39, "size": 44 } ] },
     { "at": "больше 80", "src": "assets/media/flood2.jpg", "move": "pull", "focus": [0.3, 0.7],

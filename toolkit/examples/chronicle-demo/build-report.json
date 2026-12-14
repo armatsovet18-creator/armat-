@@ -60,11 +60,21 @@
   ],
   "sfx": 6,
   "sfxPerMin": 19.08,
+  "music": {
+    "src": "assets/chronicle/bed-minor-D-92-254-19.m4a",
+    "generated": true,
+    "volume": 0.569
+  },
   "cues": [
     {
       "t": 0.25,
       "kind": "glitch",
       "prio": 3
+    },
+    {
+      "t": 2.021,
+      "kind": "type",
+      "prio": 1
     },
     {
       "t": 5.643,
@@ -82,13 +92,8 @@
       "prio": 2
     },
     {
-      "t": 11.792,
-      "kind": "pop",
-      "prio": 2
-    },
-    {
-      "t": 12.839,
-      "kind": "pop",
+      "t": 17.874,
+      "kind": "whoosh",
       "prio": 2
     }
   ]

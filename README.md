@@ -6,8 +6,10 @@
 
 - **[`STYLE_CHRONICLE.md`](STYLE_CHRONICLE.md)** — замеры референса и правила: сетка, шрифты, темп, вставки, звук, QA.
 - **[`toolkit/chronicle/`](toolkit/chronicle/EDIT_SCHEMA.md)** — генератор `build.mjs` и схема `edit.json`.
-- **`toolkit/scripts/find_media.py`** — поиск и загрузка фото/видео (Wikimedia Commons, Openverse) с листом превью и лицензиями.
-- **`toolkit/scripts/make_map.py`** — глобус: страны залиты флагами, обводка, позиции подписей.
+- **`toolkit/scripts/find_media.py`** — поиск и загрузка фото/видео (Pexels, Wikimedia Commons, Openverse) с листом превью и лицензиями.
+- **`toolkit/scripts/make_map.py`** — спутниковый глобус: страны залиты флагами, обводка, позиции подписей и городов.
+- **`toolkit/scripts/make_bed.py`** — временная музыкальная подложка под спектр референса (пока нет своей музыки).
+- **`toolkit/chronicle/assets/sfx/`** — встроенные звуки (Pixabay); **`toolkit/library/emoji/`** — кэш векторных эмодзи Noto.
 
 ## Монтажная система «Garage Doodle»
 

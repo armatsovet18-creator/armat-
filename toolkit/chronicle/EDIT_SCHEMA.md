@@ -13,8 +13,13 @@
   "words": "words.json",
   "title": "Проблема Афганистана",          // или ["Проблема", "Афганистана"] — две строки сами, кегль подгоняется
   "audio": { "voiceover": "assets/voiceover.wav",
-             "music": "assets/music.mp3",     // без поля — assets/music.* если есть; false — без музыки
-             "musicVolume": 0.1, "sfxPerMin": 18, "sfxGain": 0, "sfxTarget": { "pop": -10 } },
+             "music": "assets/music.mp3",     // без поля — assets/music.* если есть, иначе временная подложка
+                                              // make_bed.py ("auto" — то же явно); false — без музыки
+             "musicRel": -7,                  // музыка на N дБ под голосом (K-взвешенно; −7 → в паузах −10, как в референсе)
+             "musicVolume": 0.4,              // или жёстко (перекрывает musicRel); "musicStart": 12 — с какой секунды трека
+             "bed": { "key": "D", "bpm": 92, "prog": "minor" | "tense" | "rise", "seed": 3 },   // для временной подложки
+             "sfxPerMin": 18, "sfxGain": 0, "sfxTarget": { "pop": -10 },
+             "sfxShare": { "pop": 0.4 } },    // доля бюджета звуков на тип (по умолчанию pop .4, type .3, whoosh .4…)
   "captions": { "maxChars": 34, "oneLine": 18, "breaks": ["Но ни одна"] },   // всё опционально
   "colors": { "green": "#AFFB02", "num": "#7CFC1A" },                       // опц.
   "shots": [ ... ]                             // кадры окна 16:9, каждый до начала следующего
@@ -59,3 +64,17 @@ python3 toolkit/scripts/make_map.py <dir>/assets/media/map.png --center 66,34 --
         --fill GBR+IND+PAK=flag:🇬🇧 --fill SUN=flag:ussr@0.85 --outline AFG --json <dir>/input/map.json
 ```
 `map.json` даёт позиции стран на картинке (доли) — ставь по ним подписи и эмодзи (`x`, `y`).
+`--point Venice=12.33,45.44` добавляет туда же точку города (для 📍). Основа — спутниковая текстура
+`toolkit/library/geo/earth.jpg`; при zoom > 1.5 граница и текстура пересчитываются для видимого
+участка, края стран гладкие, флаги — векторные Noto (`emoji.py ... --width 1600`).
+
+```bash
+python3 toolkit/scripts/make_bed.py <dir>/assets/music.m4a --dur 60 --seed 3 --prog tense   # своя подложка заранее
+python3 toolkit/scripts/analyze_audio.py bed renders/<slug>.mp4    # музыка под голосом: pause_floor ≈ -10 как у референса
+python3 toolkit/chronicle/emoji.py 🇮🇹 <out.svg>                    # Noto SVG (кэш toolkit/library/emoji/)
+node toolkit/chronicle/svg2png.mjs <in.svg> <out.png> 1024          # SVG → PNG через Chromium
+python3 toolkit/chronicle/make_hatch.py toolkit/chronicle/assets/hatch.png 256 7   # текстура штриховки заголовка
+```
+
+Сборка печатает предупреждения, которые надо передать пользователю: `music: temporary generated bed`
+(своя музыка заменит), `emoji ... font bitmap used` (не было сети — эмодзи мягче).

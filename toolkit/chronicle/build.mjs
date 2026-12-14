@@ -66,11 +66,12 @@ fs.mkdirSync(path.join(DIR, "assets/chronicle/fonts"), { recursive: true });
 for (const f of fs.readdirSync(path.join(HERE, "assets/fonts"))) fs.copyFileSync(path.join(HERE, "assets/fonts", f), path.join(DIR, "assets/chronicle/fonts", f));
 fs.copyFileSync(path.join(HERE, "assets/hatch.png"), path.join(DIR, "assets/chronicle/hatch.png"));
 const emojiCache = {};
-function emojiPng(ch) { // Noto Color Emoji -> PNG (flags are waved, like the reference)
+function emojiSrc(ch) { // Noto vector emoji (flags waved, like the reference) -> assets/chronicle/emoji/*.svg, sharp at any size
   if (emojiCache[ch]) return emojiCache[ch];
-  const name = [...ch].map((c) => c.codePointAt(0).toString(16)).filter((h) => h !== "fe0f").join("_");
-  const rel = `assets/chronicle/emoji/${name}.png`;
-  if (!fs.existsSync(path.join(DIR, rel))) execFileSync("python3", [path.join(HERE, "emoji.py"), ch, path.join(DIR, rel)]);
+  const name = "emoji_u" + [...ch].map((c) => c.codePointAt(0).toString(16)).filter((h) => h !== "fe0f").join("_");
+  let rel = `assets/chronicle/emoji/${name}.svg`;
+  if (!fs.existsSync(path.join(DIR, rel))) rel = path.relative(DIR, execFileSync("python3", [path.join(HERE, "emoji.py"), ch, path.join(DIR, rel)]).toString().trim().split("\n").pop());
+  if (rel.endsWith(".png")) console.warn(`emoji ${ch}: no SVG (offline?) — font bitmap used, soft above ~140 px`);
   return (emojiCache[ch] = rel);
 }
 const sizeCache = {};
@@ -101,6 +102,14 @@ const addS = (rel, r, kind = r.kind) => { if (LIB[kind] && !LIB[kind].includes(r
       fs.mkdirSync(path.dirname(path.join(DIR, rel)), { recursive: true });
       fs.copyFileSync(path.join(libRoot, e.path), path.join(DIR, rel)); addS(rel, e, kind);
     }
+  }
+  // the style's own real sounds (Pixabay licence, from the HyperFrames media skill): <kind>__<name>.mp3
+  const bundled = path.join(HERE, "assets/sfx");
+  if (fs.existsSync(bundled) && edit.audio.bundled !== false) {
+    const files = fs.readdirSync(bundled).filter((f) => /^[a-z]+__.+\.(mp3|wav)$/.test(f) && LIB[f.split("__")[0]] && LIB[f.split("__")[0]].length < 3).sort();
+    fs.mkdirSync(path.join(DIR, "assets/chronicle/sfx"), { recursive: true });
+    for (const f of files) fs.copyFileSync(path.join(bundled, f), path.join(DIR, "assets/chronicle/sfx", f));
+    for (const r of classify(files.map((f) => path.join(DIR, "assets/chronicle/sfx", f)))) addS(path.relative(DIR, r.file), r, path.basename(r.file).split("__")[0]);
   }
   const kitSrc = path.join(TK, "template/assets/sfx-kit"), kit = "assets/sfx-kit";
   const need = KINDS.filter((k) => !LIB[k].length);
@@ -217,7 +226,7 @@ shots.forEach((s, k) => {
     const cx = WIN.x + (o.x ?? 0.5) * WIN.w, cy = WIN.y + (o.y ?? 0.5) * WIN.h;
     let inner = "", w = o.w ?? 220, hgt = o.h;
     if (o.type === "emoji" || o.emoji) {
-      const src = emojiPng(o.emoji || o.char); w = o.w ?? 170; hgt = w;
+      const src = emojiSrc(o.emoji || o.char); w = o.w ?? 170; hgt = w;
       inner = `<img src="${src}" style="width:100%;height:100%;object-fit:contain;${o.glow === false ? "" : `filter:drop-shadow(0 0 3px ${C.green}) drop-shadow(0 4px 6px rgba(0,0,0,.55))`}" alt="" />`;
     } else if (o.type === "image") {
       const m = mediaSize(o.src); hgt = o.h ?? r3(w * m.h / m.w);
@@ -318,14 +327,41 @@ const titleHTML = titleLines.map((l, i) => `<div class="tl" style="top:${G.title
 
 // ---------------------------------------------------------------- audio
 const audio = [`<audio id="vo" class="clip" data-start="0" data-duration="${DUR}" data-track-index="10" data-volume="${edit.audio.voVolume ?? 1}" src="${esc(edit.audio.voiceover)}"></audio>`];
+// music bed (STYLE_CHRONICLE.md §6): the reference never goes silent — a dark cinematic bed runs under the whole
+// film and in the voice's pauses sits ~10 dB (K-weighted) under the speech. Own assets/music.* first; without
+// one, a temporary original bed from make_bed.py ("music": false = none). Level: K-weighted median of the
+// music vs p75 of the voice, musicRel dB apart. Default -7: the renderer puts a mono voice on both channels
+// at full level, and -7 here gives pause_floor -10 dB in the render (reference -9.8; analyze_audio.py bed).
+const music = { src: null, generated: false, volume: null };
 if (edit.audio.music === undefined) { const m = fs.readdirSync(path.join(DIR, "assets")).find((f) => /^music\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f)); if (m) edit.audio.music = `assets/${m}`; }
-if (edit.audio.music) audio.push(`<audio id="music" class="clip" data-start="0" data-duration="${DUR}" data-track-index="11" data-volume="${edit.audio.musicVolume ?? 0.1}" data-fade-in="0.3" data-fade-out="1.0" data-media-start="${edit.audio.musicStart ?? 0}" src="${esc(edit.audio.music)}"></audio>`);
-// budget: keep the highest-priority cues, never two within 0.25 s
+if (edit.audio.music === undefined || edit.audio.music === "auto") {
+  const b = { seed: (edit.seed ?? 4242) % 997, key: "D", bpm: 92, prog: "minor", ...(edit.audio.bed || {}) };
+  const rel = `assets/chronicle/bed-${b.prog}-${b.key.replace("#", "s")}-${b.bpm}-${b.seed}-${Math.ceil(DUR)}.m4a`;
+  if (!fs.existsSync(path.join(DIR, rel))) execFileSync("python3", [path.join(TK, "scripts", "make_bed.py"), path.join(DIR, rel), "--dur", String(Math.ceil(DUR) + 1), "--seed", String(b.seed), "--key", b.key, "--bpm", String(b.bpm), "--prog", b.prog], { stdio: ["ignore", "ignore", "inherit"] });
+  edit.audio.music = rel; music.generated = true;
+}
+if (edit.audio.music) {
+  const ms = edit.audio.musicStart ?? 0;
+  const level = (f, a, d) => JSON.parse(execFileSync("python3", [PY, "level", path.join(DIR, f), String(a), String(d)]).toString());
+  if (edit.audio.musicVolume === undefined) {
+    const v = level(edit.audio.voiceover, 0, DUR), m = level(edit.audio.music, ms, DUR);
+    music.volume = r3(Math.min(2, Math.max(0.01, Math.pow(10, (v.p75_db + (edit.audio.musicRel ?? -7) - m.level_db) / 20))));
+  } else music.volume = edit.audio.musicVolume;
+  music.src = edit.audio.music;
+  audio.push(`<audio id="music" class="clip" data-start="0" data-duration="${DUR}" data-track-index="11" data-volume="${music.volume}" data-fade-in="0.3" data-fade-out="1.0" data-media-start="${ms}" src="${esc(music.src)}"></audio>`);
+}
+// budget: highest priority first, never two within 0.3 s (typing clicks 0.2 s), and no kind takes more
+// than its share of the budget on the first pass (a run of identical pops sounds cheap); a second pass
+// fills what is left. Accents (glitch, impact, riser: prio 3) are always kept.
 const budget = Math.round((edit.audio.sfxPerMin ?? 18) * DUR / 60);
+const SHARE = { pop: 0.4, type: 0.3, swish: 0.35, whoosh: 0.4, click: 0.3, ding: 0.2, ...(edit.audio.sfxShare || {}) };
 const kept = [];
-for (const c of [...cues].sort((a, b) => b.prio - a.prio || a.t - b.t)) {
-  if (kept.length >= budget && c.prio < 3) continue;
-  if (kept.some((k) => Math.abs(k.t - c.t) < (c.kind === "type" && k.kind === "type" ? 0.2 : 0.3))) continue;
+const clash = (c) => kept.some((k) => Math.abs(k.t - c.t) < (c.kind === "type" && k.kind === "type" ? 0.2 : 0.3));
+const ordered = [...cues].sort((a, b) => b.prio - a.prio || a.t - b.t);
+for (const pass of [1, 2]) for (const c of ordered) {
+  if (kept.includes(c) || clash(c)) continue;
+  if (c.prio < 3 && kept.length >= budget) continue;
+  if (pass === 1 && c.prio < 3 && kept.filter((k) => k.kind === c.kind).length >= Math.max(1, Math.ceil(budget * (SHARE[c.kind] ?? 1)))) continue;
   kept.push(c);
 }
 const rot = {};
@@ -375,9 +411,9 @@ ${outWin.map((l) => "    " + l).join("\n")}`, js,
   `const fmt=(v,o)=>{let n=o.dec?v.toFixed(o.dec):Math.round(v).toString();const [a,b]=n.split(".");return o.prefix+a.replace(/\\B(?=(\\d{3})+(?!\\d))/g,o.sep)+(b?","+b:"")+o.suffix;};`));
 fs.writeFileSync(path.join(DIR, "compositions/text.html"), scene("text",
   `.tl{position:absolute;left:0;width:${W}px;text-align:center;font-family:"Dela";line-height:1;white-space:nowrap}
-.tl span{position:absolute;left:0;right:0;top:0}
-.tlo{color:#D8FF5C;-webkit-text-stroke:7px #D8FF5C}
-.tlf{color:transparent;background:url("assets/chronicle/hatch.png") ${C.green};background-size:180px 180px;-webkit-background-clip:text;background-clip:text}
+.tl span{position:absolute;left:0;right:0;top:-0.3em;padding:0.3em 0}
+.tlo{color:#D6FF55;-webkit-text-stroke:4px #D6FF55}
+.tlf{color:transparent;background:url("assets/chronicle/hatch.png") ${C.green};background-size:256px 256px;-webkit-background-clip:text;background-clip:text;-webkit-text-stroke:1px #4C8200}
 .cap{position:absolute;left:${(W - G.capMaxW) / 2}px;top:${G.capTop}px;width:${G.capMaxW}px;text-align:center;font-family:"Mont";font-weight:500;font-size:${G.capSize}px;line-height:${G.capLine}px;color:#fff;letter-spacing:0.01em}
 .cl{white-space:nowrap}`,
   `    <div id="title">${titleHTML}</div>\n${capHTML.map((l) => "    " + l).join("\n")}`, capJS));
@@ -405,7 +441,8 @@ const index = `<!doctype html>
 `;
 fs.writeFileSync(path.join(DIR, "index.html"), index);
 const avgShot = r3(DUR / shots.length);
-const rep = { style: "chronicle", duration: DUR, ...report, avgShot, captions: caps.length, sfx: kept.length, sfxPerMin: r3(kept.length / (DUR / 60)) };
+const rep = { style: "chronicle", duration: DUR, ...report, avgShot, captions: caps.length, sfx: kept.length, sfxPerMin: r3(kept.length / (DUR / 60)), music };
 fs.writeFileSync(path.join(DIR, "build-report.json"), JSON.stringify({ ...rep, cues: kept, captions: caps }, null, 2));
-if (avgShot > 2.2) console.warn(`avg shot ${avgShot}s — the reference cuts every ~1.4 s; add shots`);
+if (avgShot > 2.2) console.warn(`avg shot ${avgShot}s — the reference cuts every 1.15 s on average (median 0.96 s); add shots or cutaways`);
+if (music.generated) console.warn(`music: temporary generated bed ${music.src} — tell the user; their own assets/music.* replaces it`);
 console.log(JSON.stringify(rep));

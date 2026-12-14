@@ -40,5 +40,12 @@
   "page": "https://commons.wikimedia.org/wiki/File:Venedig_Acqua_alta-4806.jpg",
   "author": "GodeNehler",
   "license": "CC BY-SA 4.0"
+ },
+ "map.jpg": {
+  "src": "make_map.py",
+  "title": "Globe: Italy outlined, filled with the waved flag",
+  "page": "toolkit/scripts/make_map.py --center 12.45,43.5 --zoom 7 --fill ITA=flag:🇮🇹@0.6 --outline ITA",
+  "author": "NASA Blue Marble (texture), Natural Earth (borders), Noto Emoji region-flags (flag)",
+  "license": "Public domain"
  }
 }

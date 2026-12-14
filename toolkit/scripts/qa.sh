@@ -35,5 +35,15 @@ TP=$(echo "$lo" | sed -n 's/^ *Peak: *\(-\?[0-9.]*\) dBFS/\1/p' | tail -1)
 python3 -c "import sys; sys.exit(0 if -17.5<=$I<=-12.5 else 1)" && say PASS "loudness ${I} LUFS (target -16..-14)" || say WARN "loudness ${I} LUFS (target -16..-14; run normalize)"
 python3 -c "import sys; sys.exit(0 if $TP<=-0.9 else 1)" && say PASS "true peak ${TP} dBTP" || say FAIL "true peak ${TP} dBTP (> -1)"
 
+# music bed under the voice (analyze_audio.py bed, K-weighted): the chronicle reference never goes silent and
+# in the voice's pauses its bed sits ~10 dB under the speech; dead digital silence between phrases sounds cheap
+bed=$(python3 "$(dirname "$0")/analyze_audio.py" bed "$v" 2>/dev/null)
+if [ -n "$bed" ]; then
+  pf=$(echo "$bed" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['pause_floor'])")
+  sil=$(echo "$bed" | python3 -c "import json,sys; d=json.load(sys.stdin); print(round(d['silent']*100,1))")
+  python3 -c "import sys; sys.exit(0 if $sil<=2 else 1)" && say PASS "no dead air (${sil}% silent windows)" || say WARN "${sil}% of the film is digital silence: add a music bed"
+  say INFO "music bed in pauses: ${pf} dB under speech (chronicle reference -9.8; Garage Doodle ~-18)"
+fi
+
 ffmpeg -v error -y -i "$v" -vf "fps=1,scale=216:384,drawtext=text='%{pts\:hms}':x=4:y=4:fontsize=16:fontcolor=yellow:box=1:boxcolor=black,tile=10x$(python3 -c "import math;print(math.ceil($dur/10))")" -frames:v 1 "$out/contact.png" && say INFO "contact sheet: $out/contact.png"
 exit $fail

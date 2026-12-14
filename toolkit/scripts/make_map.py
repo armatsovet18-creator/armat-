@@ -16,7 +16,7 @@ country label point as fractions of the image (for edit.json overlays: label "А
 Base: toolkit/library/geo/earth.jpg (equirectangular satellite texture) if present, else a painted
 satellite-like palette (deserts/forests/ice by latitude). Borders: Natural Earth 1:50m (public domain).
 """
-import json, math, os, subprocess, sys
+import tempfile, json, math, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -81,8 +81,39 @@ with np.errstate(invalid="ignore", divide="ignore"):
     LAT = np.arcsin(np.cos(c) * math.sin(p0) + np.where(rho > 0, Y * np.sin(c) * math.cos(p0) / rho, 0))
     LON = l0 + np.arctan2(X * np.sin(c), rho * np.cos(c) * math.cos(p0) - Y * np.sin(c) * math.sin(p0))
 LONd = (np.degrees(LON) + 540) % 360 - 180; LATd = np.degrees(LAT)
-ex = np.clip(((LONd + 180) / 360 * EW).astype(int), 0, EW - 1); ey = np.clip(((90 - LATd) / 180 * EH).astype(int), 0, EH - 1)
-img = TEX[ey, ex]; cid = ID[ey, ex]
+
+# zoomed in: re-rasterise borders and texture for the visible box only, at the screen's own detail, so
+# country edges stay smooth and the satellite image is interpolated, not blocky (the whole-world rasters
+# are ~11 px per degree; zoom 7 shows ~68 px per degree)
+lo0, la1, rpd = -180.0, 90.0, EW / 360
+LONv, LATv = LONd[on], LATd[on]
+if zoom > 1.5 and LONv.size and LONv.max() - LONv.min() < 300 and LATv.max() < 89 and LATv.min() > -89:
+    b0, b1 = LONv.min() - 1, LONv.max() + 1
+    la0, la1 = max(-90.0, LATv.min() - 1), min(90.0, LATv.max() + 1)
+    lo0 = b0
+    rpd = min(R * math.pi / 180 * 1.25, 6000 / max(b1 - b0, la1 - la0))
+    RW, RH = int((b1 - b0) * rpd) + 2, int((la1 - la0) * rpd) + 2
+    ids = Image.new("I", (RW, RH), 0); d = ImageDraw.Draw(ids)
+    tf = lambda ring: [((x - b0) * rpd, (la1 - y) * rpd) for x, y in ring]
+    for k, f in enumerate(feats):
+        for outer, holes in rings(f["geometry"]):
+            xs_ = [x for x, _ in outer]; ys_ = [y for _, y in outer]
+            if max(xs_) < b0 or min(xs_) > b1 or max(ys_) < la0 or min(ys_) > la1:
+                continue
+            d.polygon(tf(outer), fill=k + 1)
+            for h in holes:
+                d.polygon(tf(h), fill=0)
+    ID = np.asarray(ids, dtype=np.int32)
+    box = ((b0 + 180) / 360 * EW, (90 - la1) / 180 * EH, (b1 + 180) / 360 * EW, (90 - la0) / 180 * EH)
+    TEX = np.asarray(Image.fromarray(np.clip(TEX, 0, 255).astype(np.uint8)).resize((RW, RH), Image.BICUBIC, box=box), np.float32)
+fx = (LONd - lo0) * rpd; fy = (la1 - LATd) * rpd
+RH_, RW_ = ID.shape
+ex = np.clip(fx.astype(int), 0, RW_ - 1); ey = np.clip(fy.astype(int), 0, RH_ - 1)
+cid = ID[ey, ex]
+# bilinear texture lookup
+x0_ = np.clip(np.floor(fx).astype(int), 0, RW_ - 2); y0_ = np.clip(np.floor(fy).astype(int), 0, RH_ - 2)
+ax = np.clip(fx - x0_, 0, 1)[..., None]; ay = np.clip(fy - y0_, 0, 1)[..., None]
+img = (TEX[y0_, x0_] * (1 - ax) + TEX[y0_, x0_ + 1] * ax) * (1 - ay) + (TEX[y0_ + 1, x0_] * (1 - ax) + TEX[y0_ + 1, x0_ + 1] * ax) * ay
 
 def fwd(lon, lat):  # lon/lat -> screen px (or None on the far side)
     lam, ph = math.radians(lon) - l0, math.radians(lat)
@@ -90,9 +121,10 @@ def fwd(lon, lat):  # lon/lat -> screen px (or None on the far side)
     if cosc < 0: return None
     return (cx + R * math.cos(ph) * math.sin(lam), cy - R * (math.cos(p0) * math.sin(ph) - math.sin(p0) * math.cos(ph) * math.cos(lam)))
 
-def emoji_png(ch):
-    tmp = os.path.join("/tmp", "emoji_" + "_".join(f"{ord(x):x}" for x in ch) + ".png")
-    subprocess.run([sys.executable, os.path.join(HERE, "..", "chronicle", "emoji.py"), ch, tmp], check=True)
+def emoji_png(ch):  # waved Noto flag drawn from its SVG at 1600 px (crisp even over a big country)
+    tmp = os.path.join(tempfile.mkdtemp(), "emoji_" + "_".join(f"{ord(x):x}" for x in ch) + ".png")
+    tmp = subprocess.run([sys.executable, os.path.join(HERE, "..", "chronicle", "emoji.py"), ch, tmp, "--width", "1600"],
+                         check=True, capture_output=True, text=True).stdout.strip().splitlines()[-1]
     im = Image.open(tmp).convert("RGBA"); bb = im.getchannel("A").point(lambda v: 255 if v > 200 else 0).getbbox()
     im = im.crop(bb); w, h = im.size
     return im.crop((int(w * .07), int(h * .12), int(w * .93), int(h * .86)))  # the cloth only, no waved edge/shadow
@@ -117,7 +149,8 @@ for spec in fills:
         layer = np.zeros_like(img); layer[y0:y1 + 1, x0:x1 + 1] = fl
     else:
         h = what.lstrip("#"); layer = np.zeros_like(img) + np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
-    img = np.where(mask[..., None], img * (1 - op) + layer * op, img)
+    soft = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)), np.float32)[..., None] / 255 * op
+    img = img * (1 - soft) + layer * soft
 
 # shading: limb darkening + a soft highlight top-left, like a lit sphere
 with np.errstate(invalid="ignore"):
@@ -132,18 +165,22 @@ canvas = np.where(on[..., None], img, canvas)
 # stars-free dark space with a faint vignette (the reference's globe sits on black)
 im = Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8))
 
-# borders
-dr = ImageDraw.Draw(im)
-for f in feats:
-    a3 = f["properties"]["a3"]; strong = a3 in outl
-    for outer, _ in rings(f["geometry"]):
-        pts = [fwd(x, y) for x, y in outer]
-        seg = []
-        for p in pts + [None]:
-            if p: seg.append(p)
-            elif len(seg) > 1:
-                dr.line(seg, fill=(255, 235, 60) if strong else (235, 235, 225), width=5 if strong else 1); seg = []
-            else: seg = []
+# borders: drawn at 2x and downsampled (anti-aliased); the subject's outline thick and yellow
+SS = 2
+bl = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0)); dr = ImageDraw.Draw(bl)
+for strong_pass in (False, True):
+    for f in feats:
+        a3 = f["properties"]["a3"]; strong = a3 in outl
+        if strong != strong_pass: continue
+        for outer, _ in rings(f["geometry"]):
+            pts = [fwd(x, y) for x, y in outer]
+            seg = []
+            for p in pts + [None]:
+                if p: seg.append((p[0] * SS, p[1] * SS))
+                elif len(seg) > 1:
+                    dr.line(seg, fill=(255, 235, 60, 255) if strong else (240, 240, 230, 200), width=(5 if strong else 1) * SS, joint="curve"); seg = []
+                else: seg = []
+im = Image.alpha_composite(im.convert("RGBA"), bl.resize((W, H), Image.LANCZOS)).convert("RGB")
 im.save(out)
 
 labels = {}
